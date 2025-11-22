@@ -111,22 +111,31 @@ export default function ContactPage() {
           {/* Google Maps Embed */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8">
             <h2 className="text-2xl font-semibold mb-6">Find Our Shop</h2>
-            <div className="w-full rounded-lg overflow-hidden" style={{ height: '450px' }}>
+            <div className="w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700" style={{ height: '450px', position: 'relative' }}>
               <iframe
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d31465.03767266622!2d80.00782707374916!3d9.669956936817975!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3afe5418ed6c1b2b%3A0x7915bb4278791116!2sNallur%20Kandaswamy%20Devasthanam!5e0!3m2!1sen!2slk!4v1763812771369!5m2!1sen!2slk"
                 width="100%"
                 height="100%"
-                style={{ border: 0 }}
+                style={{ border: 0, position: 'absolute', top: 0, left: 0 }}
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 title="Shop Location Map"
+                aria-label="Google Maps showing shop location"
               />
             </div>
             <div className="mt-4">
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 Visit us at our physical location. We're here to help you find the perfect outfit!
               </p>
+              <a
+                href="https://www.google.com/maps/place/Nallur+Kandaswamy+Devasthanam"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-600 hover:text-primary-700 text-sm font-medium mt-2 inline-block"
+              >
+                Open in Google Maps →
+              </a>
             </div>
           </div>
         </div>

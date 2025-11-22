@@ -1,6 +1,6 @@
 const express = require('express');
 const Category = require('../models/Category');
-const { auth, admin } = require('../middleware/auth');
+const { auth, admin, staff } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -41,7 +41,7 @@ router.get('/slug/:slug', async (req, res) => {
 });
 
 // Create category (Admin)
-router.post('/', auth, admin, async (req, res) => {
+router.post('/', auth, staff, async (req, res) => {
   try {
     const category = new Category(req.body);
     await category.save();
@@ -52,7 +52,7 @@ router.post('/', auth, admin, async (req, res) => {
 });
 
 // Update category (Admin)
-router.put('/:id', auth, admin, async (req, res) => {
+router.put('/:id', auth, staff, async (req, res) => {
   try {
     const category = await Category.findByIdAndUpdate(
       req.params.id,
@@ -69,7 +69,7 @@ router.put('/:id', auth, admin, async (req, res) => {
 });
 
 // Delete category (Admin)
-router.delete('/:id', auth, admin, async (req, res) => {
+router.delete('/:id', auth, staff, async (req, res) => {
   try {
     const category = await Category.findByIdAndDelete(req.params.id);
     if (!category) {

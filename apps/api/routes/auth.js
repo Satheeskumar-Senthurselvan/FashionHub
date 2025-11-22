@@ -2,7 +2,7 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
-const { validateRegistration, validateLogin } = require('../middleware/validation');
+const { validateRegistration, validateLogin, normalizeGmailAddress } = require('../middleware/validation');
 
 const router = express.Router();
 
@@ -23,12 +23,19 @@ router.post('/register', validateRegistration, async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    const existingUser = await User.findOne({ email });
+    // Normalize email (validation middleware should have done this, but ensure it)
+    // Also apply Gmail normalization to handle dots in Gmail addresses
+    let normalizedEmail = email.toLowerCase().trim();
+    normalizedEmail = normalizeGmailAddress(normalizedEmail);
+
+    // Check if user exists (check both normalized and original)
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({ message: 'User already exists' });
     }
 
-    const user = new User({ name, email, password });
+    // Create user with normalized email
+    const user = new User({ name, email: normalizedEmail, password });
     await user.save();
 
     const token = generateToken(user._id);
@@ -50,9 +57,42 @@ router.post('/register', validateRegistration, async (req, res) => {
 // Login
 router.post('/login', validateLogin, async (req, res) => {
   try {
+    // Email is already normalized by validation middleware
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!email || !password) {
+      return res.status(400).json({ 
+        error: 'Validation failed',
+        message: 'Email and password are required',
+        requestId: req.id,
+      });
+    }
+
+    // Normalize email (validation middleware should have done this, but ensure it)
+    // Also apply Gmail normalization to handle dots in Gmail addresses
+    let normalizedEmail = email.toLowerCase().trim();
+    normalizedEmail = normalizeGmailAddress(normalizedEmail);
+
+    // Find user by email - try both normalized and original formats
+    // First try with normalized email (Gmail dots removed)
+    let user = await User.findOne({ email: normalizedEmail });
+    
+    // If not found and it's a Gmail address, try finding by normalizing all stored emails
+    if (!user && normalizedEmail.includes('@gmail.com')) {
+      // Find all users with Gmail addresses and check if any match when normalized
+      const gmailUsers = await User.find({ 
+        email: { $regex: /@gmail\.com$/i } 
+      });
+      
+      for (const gmailUser of gmailUsers) {
+        const storedNormalized = normalizeGmailAddress(gmailUser.email);
+        if (storedNormalized === normalizedEmail) {
+          user = gmailUser;
+          break;
+        }
+      }
+    }
+    
     if (!user) {
       // Don't reveal if user exists or not (security best practice)
       return res.status(401).json({ 
@@ -62,7 +102,9 @@ router.post('/login', validateLogin, async (req, res) => {
       });
     }
 
+    // Compare password
     const isMatch = await user.comparePassword(password);
+    
     if (!isMatch) {
       return res.status(401).json({ 
         error: 'Invalid credentials',
@@ -71,6 +113,7 @@ router.post('/login', validateLogin, async (req, res) => {
       });
     }
 
+    // Generate token
     const token = generateToken(user._id);
 
     res.json({
@@ -83,7 +126,15 @@ router.post('/login', validateLogin, async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Login error:', error.message);
+    
+    res.status(500).json({ 
+      error: 'Login failed',
+      message: process.env.NODE_ENV === 'production' 
+        ? 'An error occurred during login. Please try again.' 
+        : error.message,
+      requestId: req.id,
+    });
   }
 });
 

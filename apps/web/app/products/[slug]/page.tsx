@@ -9,7 +9,7 @@ import { useCartStore, formatCurrency, useAuthStore } from '@clothing-shop/utils
 import { ShoppingCart, Heart, Share2, Star } from 'lucide-react'
 import { api } from '@clothing-shop/utils'
 import toast from 'react-hot-toast'
-import { LoadingSpinner } from '@clothing-shop/ui'
+import { LoadingSpinner, LoadingButton } from '@clothing-shop/ui'
 
 export default function ProductDetailPage() {
   const params = useParams()
@@ -27,6 +27,14 @@ export default function ProductDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [isInWishlist, setIsInWishlist] = useState(false)
   const [wishlistLoading, setWishlistLoading] = useState(false)
+  const [showReviewForm, setShowReviewForm] = useState(false)
+  const [reviewForm, setReviewForm] = useState({
+    rating: 5,
+    title: '',
+    comment: '',
+  })
+  const [submittingReview, setSubmittingReview] = useState(false)
+  const [userHasReviewed, setUserHasReviewed] = useState(false)
   const addItem = useCartStore((state) => state.addItem)
 
   useEffect(() => {
@@ -65,9 +73,68 @@ export default function ProductDetailPage() {
   const fetchReviews = async (productId: string) => {
     try {
       const response = await api.get(`/reviews/product/${productId}`)
-      setReviews(response.data || [])
+      const reviewsData = response.data || []
+      setReviews(reviewsData)
+      
+      // Check if current user has already reviewed
+      if (isAuthenticated()) {
+        try {
+          const userResponse = await api.get('/auth/me')
+          const currentUserId = userResponse.data?._id || userResponse.data?.id
+          if (currentUserId) {
+            const hasReviewed = reviewsData.some((review: any) => {
+              const reviewUserId = review.user?._id || review.user
+              return reviewUserId && reviewUserId.toString() === currentUserId.toString()
+            })
+            setUserHasReviewed(hasReviewed)
+          }
+        } catch (error) {
+          // User not authenticated or error fetching user
+          setUserHasReviewed(false)
+        }
+      } else {
+        setUserHasReviewed(false)
+      }
     } catch (error) {
       console.error('Error fetching reviews:', error)
+    }
+  }
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!isAuthenticated()) {
+      toast.error('Please login to submit a review')
+      router.push('/login')
+      return
+    }
+
+    if (!product) return
+
+    if (!reviewForm.comment.trim()) {
+      toast.error('Please enter a review comment')
+      return
+    }
+
+    setSubmittingReview(true)
+    try {
+      await api.post('/reviews', {
+        product: product._id,
+        rating: reviewForm.rating,
+        title: reviewForm.title.trim(),
+        comment: reviewForm.comment.trim(),
+      })
+      
+      toast.success('Review submitted successfully! It will be visible after approval.')
+      setReviewForm({ rating: 5, title: '', comment: '' })
+      setShowReviewForm(false)
+      setUserHasReviewed(true)
+      // Refresh reviews
+      fetchReviews(product._id)
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to submit review')
+    } finally {
+      setSubmittingReview(false)
     }
   }
 
@@ -332,7 +399,95 @@ export default function ProductDetailPage() {
 
       {/* Reviews Section */}
       <div className="mb-16">
-        <h2 className="text-2xl font-bold mb-6">Reviews</h2>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold">Reviews</h2>
+          {isAuthenticated() && !userHasReviewed && !showReviewForm && (
+            <button
+              onClick={() => setShowReviewForm(true)}
+              className="btn-primary"
+            >
+              Write a Review
+            </button>
+          )}
+        </div>
+
+        {/* Review Submission Form */}
+        {showReviewForm && isAuthenticated() && !userHasReviewed && (
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md mb-6">
+            <h3 className="text-xl font-semibold mb-4">Write a Review</h3>
+            <form onSubmit={handleReviewSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Rating *</label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((rating) => (
+                    <button
+                      key={rating}
+                      type="button"
+                      onClick={() => setReviewForm({ ...reviewForm, rating })}
+                      className={`p-2 rounded-lg transition-colors ${
+                        reviewForm.rating >= rating
+                          ? 'text-yellow-400'
+                          : 'text-gray-300 hover:text-yellow-300'
+                      }`}
+                    >
+                      <Star
+                        size={32}
+                        className={reviewForm.rating >= rating ? 'fill-current' : ''}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Review Title (Optional)</label>
+                <input
+                  type="text"
+                  value={reviewForm.title}
+                  onChange={(e) => setReviewForm({ ...reviewForm, title: e.target.value })}
+                  className="input"
+                  placeholder="Summarize your review"
+                  maxLength={100}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Your Review *</label>
+                <textarea
+                  value={reviewForm.comment}
+                  onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                  className="input"
+                  rows={4}
+                  placeholder="Share your experience with this product..."
+                  required
+                  maxLength={1000}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  {reviewForm.comment.length}/1000 characters
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <LoadingButton
+                  type="submit"
+                  isLoading={submittingReview}
+                  className="btn-primary"
+                >
+                  Submit Review
+                </LoadingButton>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowReviewForm(false)
+                    setReviewForm({ rating: 5, title: '', comment: '' })
+                  }}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* Reviews List */}
         {reviews.length > 0 ? (
           <div className="space-y-4">
             {reviews.map((review) => (
@@ -348,7 +503,10 @@ export default function ProductDetailPage() {
                       }`}
                     />
                   ))}
-                  <span className="ml-2 font-semibold">{review.user?.name}</span>
+                  <span className="ml-2 font-semibold">{review.user?.name || 'Anonymous'}</span>
+                  <span className="text-sm text-gray-500 ml-auto">
+                    {new Date(review.createdAt).toLocaleDateString()}
+                  </span>
                 </div>
                 {review.title && <h3 className="font-semibold mb-2">{review.title}</h3>}
                 <p className="text-gray-600 dark:text-gray-400">{review.comment}</p>
@@ -356,8 +514,70 @@ export default function ProductDetailPage() {
             ))}
           </div>
         ) : (
-          <p className="text-gray-500">No reviews yet</p>
+          <div className="text-center py-8 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+            <p className="text-gray-500 mb-4">No reviews yet</p>
+            {!isAuthenticated() && (
+              <p className="text-sm text-gray-400">
+                <button
+                  onClick={() => router.push('/login')}
+                  className="text-primary-600 hover:text-primary-700 font-medium"
+                >
+                  Login
+                </button>
+                {' '}to be the first to review this product
+              </p>
+            )}
+          </div>
         )}
+
+        {/* Average Rating Summary */}
+        {reviews.length > 0 && (() => {
+          const averageRating = reviews.reduce((sum: number, r: any) => sum + r.rating, 0) / reviews.length
+          const roundedRating = Math.round(averageRating)
+          
+          return (
+            <div className="mt-6 bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
+              <div className="flex items-center gap-4">
+                <div className="text-center">
+                  <div className="text-4xl font-bold text-primary-600">
+                    {averageRating.toFixed(1)}
+                  </div>
+                  <div className="flex items-center gap-1 mt-1 justify-center">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-4 h-4 ${
+                          i < roundedRating
+                            ? 'fill-yellow-400 text-yellow-400'
+                            : 'text-gray-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-sm text-gray-500 mt-1">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</p>
+                </div>
+                <div className="flex-1 space-y-2">
+                  {[5, 4, 3, 2, 1].map((rating) => {
+                    const count = reviews.filter((r: any) => r.rating === rating).length
+                    const percentage = (count / reviews.length) * 100
+                    return (
+                      <div key={rating} className="flex items-center gap-2">
+                        <span className="text-sm w-12">{rating} star</span>
+                        <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div
+                            className="bg-yellow-400 h-2 rounded-full transition-all"
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                        <span className="text-sm text-gray-500 w-8 text-right">{count}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )
+        })()}
       </div>
 
       {/* Related Products */}

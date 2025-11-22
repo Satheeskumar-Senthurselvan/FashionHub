@@ -46,11 +46,12 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://maps.googleapis.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: https: http://res.cloudinary.com",
-              "connect-src 'self' http://localhost:5001 https://api.cloudinary.com",
+              "img-src 'self' data: https: http://res.cloudinary.com https://maps.googleapis.com https://maps.gstatic.com",
+              "connect-src 'self' http://localhost:5001 https://api.cloudinary.com https://maps.googleapis.com",
+              "frame-src 'self' https://www.google.com https://maps.google.com https://www.google.com/maps",
               "frame-ancestors 'self'",
             ].join('; ')
           }

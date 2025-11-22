@@ -4,7 +4,7 @@ export interface User {
   _id: string
   name: string
   email: string
-  role: 'customer' | 'admin' | 'staff'
+  role: 'customer' | 'staff' | 'admin' | 'super_admin'
   phone?: string
   address?: {
     street?: string

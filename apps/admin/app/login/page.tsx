@@ -22,21 +22,34 @@ export default function AdminLoginPage() {
     setIsLoading(true)
 
     try {
-      const response = await api.post('/auth/login', { email, password })
-      const { user, token } = response.data
+      const response = await api.post('/auth/login', {
+        email: email.trim(),
+        password: password,
+      })
+      
+      if (response.data.token && response.data.user) {
+        const { user, token } = response.data
 
-      // Check if user is admin
-      if (user.role !== 'admin' && user.role !== 'staff') {
-        toast.error('Access denied. Admin privileges required.')
-        setIsLoading(false)
-        return
+        // Check if user has admin/staff/super_admin access
+        const allowedRoles = ['super_admin', 'admin', 'staff'];
+        if (!allowedRoles.includes(user.role)) {
+          toast.error('Access denied. Admin or staff privileges required.')
+          setIsLoading(false)
+          return
+        }
+
+        setAuth(user, token)
+        toast.success('Welcome back!')
+        router.push('/')
+      } else {
+        toast.error('Invalid response from server')
       }
-
-      setAuth(user, token)
-      toast.success('Welcome back!')
-      router.push('/')
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Login failed')
+      console.error('Admin login error:', error)
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data?.error || 
+                          'Login failed. Please check your credentials.'
+      toast.error(errorMessage)
     } finally {
       setIsLoading(false)
     }

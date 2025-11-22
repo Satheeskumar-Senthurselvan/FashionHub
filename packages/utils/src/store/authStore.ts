@@ -15,6 +15,9 @@ interface AuthStore {
   logout: () => void
   isAuthenticated: () => boolean
   isAdmin: () => boolean
+  isSuperAdmin: () => boolean
+  hasAdminAccess: () => boolean
+  hasStaffAccess: () => boolean
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -31,7 +34,19 @@ export const useAuthStore = create<AuthStore>()(
         set({ user: null, token: null })
       },
       isAuthenticated: () => !!get().user,
-      isAdmin: () => get().user?.role === 'admin' || get().user?.role === 'staff',
+      isAdmin: () => {
+        const role = get().user?.role;
+        return role === 'super_admin' || role === 'admin' || role === 'staff';
+      },
+      isSuperAdmin: () => get().user?.role === 'super_admin',
+      hasAdminAccess: () => {
+        const role = get().user?.role;
+        return role === 'super_admin' || role === 'admin';
+      },
+      hasStaffAccess: () => {
+        const role = get().user?.role;
+        return role === 'super_admin' || role === 'admin' || role === 'staff';
+      },
     }),
     {
       name: 'auth-storage',

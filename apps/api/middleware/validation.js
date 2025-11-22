@@ -5,6 +5,31 @@
 const { body, param, query, validationResult } = require('express-validator');
 
 /**
+ * Normalize Gmail addresses by removing dots from local part
+ * Gmail treats user.name@gmail.com and username@gmail.com as the same
+ * Also handles googlemail.com (Gmail's alternative domain)
+ */
+const normalizeGmailAddress = (email) => {
+  if (!email || typeof email !== 'string') return email;
+  
+  const lowerEmail = email.toLowerCase().trim();
+  const [localPart, domain] = lowerEmail.split('@');
+  
+  if (!domain) return lowerEmail;
+  
+  // Handle Gmail and Googlemail domains
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    // Remove dots from local part (Gmail ignores them)
+    const normalizedLocal = localPart.replace(/\./g, '');
+    // Remove everything after + (Gmail aliases)
+    const withoutAlias = normalizedLocal.split('+')[0];
+    return `${withoutAlias}@gmail.com`;
+  }
+  
+  return lowerEmail;
+};
+
+/**
  * Validation error handler
  */
 const handleValidationErrors = (req, res, next) => {
@@ -28,6 +53,7 @@ const commonRules = {
     .notEmpty().withMessage('Email is required')
     .isEmail().withMessage('Please provide a valid email')
     .normalizeEmail()
+    .customSanitizer((value) => normalizeGmailAddress(value))
     .isLength({ max: 255 }).withMessage('Email must be less than 255 characters'),
 
   password: body('password')
@@ -183,6 +209,7 @@ const validateOrder = [
 
 module.exports = {
   handleValidationErrors,
+  normalizeGmailAddress,
   commonRules,
   validateRegistration,
   validateLogin,
