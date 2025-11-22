@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { useCartStore, formatCurrency } from '@clothing-shop/utils'
+import { useCartStore, formatCurrency, useAuthStore } from '@clothing-shop/utils'
 import { ShoppingCart, Heart, Share2, Star } from 'lucide-react'
 import { api } from '@clothing-shop/utils'
 import toast from 'react-hot-toast'
@@ -12,7 +13,9 @@ import { LoadingSpinner } from '@clothing-shop/ui'
 
 export default function ProductDetailPage() {
   const params = useParams()
+  const router = useRouter()
   const slug = params.slug as string
+  const { isAuthenticated } = useAuthStore()
   const [product, setProduct] = useState<any>(null)
   const [selectedImage, setSelectedImage] = useState(0)
   const [selectedSize, setSelectedSize] = useState('')
@@ -22,6 +25,8 @@ export default function ProductDetailPage() {
   const [relatedProducts, setRelatedProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isInWishlist, setIsInWishlist] = useState(false)
+  const [wishlistLoading, setWishlistLoading] = useState(false)
   const addItem = useCartStore((state) => state.addItem)
 
   useEffect(() => {
@@ -29,6 +34,12 @@ export default function ProductDetailPage() {
       fetchProduct()
     }
   }, [slug])
+
+  useEffect(() => {
+    if (product && isAuthenticated()) {
+      checkWishlistStatus()
+    }
+  }, [product, isAuthenticated])
 
   const fetchProduct = async () => {
     setLoading(true)
@@ -69,6 +80,52 @@ export default function ProductDetailPage() {
     }
   }
 
+  const checkWishlistStatus = async () => {
+    if (!product || !isAuthenticated()) return
+    try {
+      const response = await api.get('/users/wishlist')
+      const wishlist = response.data || []
+      const productId = product._id.toString()
+      setIsInWishlist(
+        wishlist.some(
+          (item: any) =>
+            (item._id && item._id.toString() === productId) ||
+            (typeof item === 'string' && item === productId) ||
+            item.toString() === productId
+        )
+      )
+    } catch (error) {
+      console.error('Error checking wishlist:', error)
+    }
+  }
+
+  const handleWishlistToggle = async () => {
+    if (!isAuthenticated()) {
+      toast.error('Please login to add items to wishlist')
+      router.push('/login')
+      return
+    }
+
+    if (!product) return
+
+    setWishlistLoading(true)
+    try {
+      if (isInWishlist) {
+        await api.delete(`/users/wishlist/${product._id}`)
+        setIsInWishlist(false)
+        toast.success('Removed from wishlist')
+      } else {
+        await api.post(`/users/wishlist/${product._id}`)
+        setIsInWishlist(true)
+        toast.success('Added to wishlist')
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to update wishlist')
+    } finally {
+      setWishlistLoading(false)
+    }
+  }
+
   const handleAddToCart = () => {
     if (!product) return
     addItem({
@@ -78,6 +135,24 @@ export default function ProductDetailPage() {
       color: selectedColor,
     })
     toast.success('Added to cart!')
+  }
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: product?.name,
+          text: product?.description,
+          url: window.location.href,
+        })
+      } catch (error) {
+        // User cancelled or error occurred
+      }
+    } else {
+      // Fallback: copy to clipboard
+      navigator.clipboard.writeText(window.location.href)
+      toast.success('Link copied to clipboard!')
+    }
   }
 
   if (loading) {
@@ -232,10 +307,23 @@ export default function ProductDetailPage() {
               <ShoppingCart size={20} />
               Add to Cart
             </button>
-            <button className="p-3 border rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
-              <Heart size={20} />
+            <button
+              onClick={handleWishlistToggle}
+              disabled={wishlistLoading}
+              className={`p-3 border rounded-lg transition-colors ${
+                isInWishlist
+                  ? 'bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400'
+                  : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+              }`}
+              title={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+            >
+              <Heart size={20} className={isInWishlist ? 'fill-current' : ''} />
             </button>
-            <button className="p-3 border rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
+            <button
+              onClick={handleShare}
+              className="p-3 border rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
+              title="Share product"
+            >
               <Share2 size={20} />
             </button>
           </div>

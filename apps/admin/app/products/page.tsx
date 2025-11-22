@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore, formatCurrency } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
 import { motion } from 'framer-motion'
-import { Plus, Edit, Trash2, Search } from 'lucide-react'
+import { Plus, Edit, Trash2, Search, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Link from 'next/link'
 import { LoadingSpinner } from '@clothing-shop/ui'
@@ -209,6 +209,23 @@ export default function AdminProductsPage() {
 }
 
 function ProductForm({ product, categories, onClose, onSuccess }: any) {
+  // Extract unique sizes and colors from variants
+  const getAvailableSizes = () => {
+    if (product?.variants && product.variants.length > 0) {
+      const sizes = product.variants.map((v: any) => v.size).filter(Boolean)
+      return [...new Set(sizes)]
+    }
+    return []
+  }
+
+  const getAvailableColors = () => {
+    if (product?.variants && product.variants.length > 0) {
+      const colors = product.variants.map((v: any) => v.color).filter(Boolean)
+      return [...new Set(colors)]
+    }
+    return []
+  }
+
   const [formData, setFormData] = useState({
     name: product?.name || '',
     slug: product?.slug || '',
@@ -225,7 +242,91 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
     images: product?.images || [],
     variants: product?.variants || [],
   })
+  
+  const [availableSizes, setAvailableSizes] = useState<string[]>(getAvailableSizes())
+  const [availableColors, setAvailableColors] = useState<string[]>(getAvailableColors())
+  const [newSize, setNewSize] = useState('')
+  const [newColor, setNewColor] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+
+  // Update sizes and colors when variants change
+  useEffect(() => {
+    if (formData.variants.length > 0) {
+      const sizes = formData.variants.map((v: any) => v.size).filter(Boolean)
+      const colors = formData.variants.map((v: any) => v.color).filter(Boolean)
+      setAvailableSizes([...new Set(sizes)])
+      setAvailableColors([...new Set(colors)])
+    }
+  }, [formData.variants])
+
+  const addSize = () => {
+    if (newSize.trim() && !availableSizes.includes(newSize.trim())) {
+      setAvailableSizes([...availableSizes, newSize.trim()])
+      setNewSize('')
+    }
+  }
+
+  const removeSize = (size: string) => {
+    setAvailableSizes(availableSizes.filter(s => s !== size))
+    // Remove variants with this size
+    setFormData({
+      ...formData,
+      variants: formData.variants.filter((v: any) => v.size !== size)
+    })
+  }
+
+  const addColor = () => {
+    if (newColor.trim() && !availableColors.includes(newColor.trim())) {
+      setAvailableColors([...availableColors, newColor.trim()])
+      setNewColor('')
+    }
+  }
+
+  const removeColor = (color: string) => {
+    setAvailableColors(availableColors.filter(c => c !== color))
+    // Remove variants with this color
+    setFormData({
+      ...formData,
+      variants: formData.variants.filter((v: any) => v.color !== color)
+    })
+  }
+
+  const addVariant = () => {
+    if (availableSizes.length === 0 || availableColors.length === 0) {
+      toast.error('Please add at least one size and one color first')
+      return
+    }
+    
+    // Generate all size/color combinations if variants are empty
+    if (formData.variants.length === 0) {
+      const combinations: any[] = []
+      availableSizes.forEach(size => {
+        availableColors.forEach(color => {
+          combinations.push({
+            size,
+            color,
+            stock: 0,
+            sku: `${formData.slug || 'product'}-${size}-${color}`.toUpperCase().replace(/\s+/g, '-')
+          })
+        })
+      })
+      setFormData({ ...formData, variants: combinations })
+      toast.success('Variants generated successfully')
+    }
+  }
+
+  const updateVariant = (index: number, field: string, value: any) => {
+    const updatedVariants = [...formData.variants]
+    updatedVariants[index] = { ...updatedVariants[index], [field]: value }
+    setFormData({ ...formData, variants: updatedVariants })
+  }
+
+  const removeVariant = (index: number) => {
+    setFormData({
+      ...formData,
+      variants: formData.variants.filter((_: any, i: number) => i !== index)
+    })
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -354,6 +455,204 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
                 placeholder="tag1, tag2, tag3"
               />
             </div>
+
+            {/* Product Sizes Section */}
+            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+              <label className="block text-sm font-medium mb-3">Product Sizes</label>
+              <div className="flex gap-2 mb-3">
+                <input
+                  type="text"
+                  value={newSize}
+                  onChange={(e) => setNewSize(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSize())}
+                  className="input flex-1"
+                  placeholder="Add size (e.g., S, M, L, XL)"
+                />
+                <button
+                  type="button"
+                  onClick={addSize}
+                  className="btn-primary px-4"
+                >
+                  <Plus size={18} />
+                </button>
+              </div>
+              {availableSizes.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {availableSizes.map((size) => (
+                    <span
+                      key={size}
+                      className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm"
+                    >
+                      {size}
+                      <button
+                        type="button"
+                        onClick={() => removeSize(size)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        <X size={14} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Product Colors Section */}
+            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+              <label className="block text-sm font-medium mb-3">Product Colors</label>
+              <div className="flex gap-2 mb-3">
+                <input
+                  type="text"
+                  value={newColor}
+                  onChange={(e) => setNewColor(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addColor())}
+                  className="input flex-1"
+                  placeholder="Add color (e.g., Red, Blue, Black)"
+                />
+                <button
+                  type="button"
+                  onClick={addColor}
+                  className="btn-primary px-4"
+                >
+                  <Plus size={18} />
+                </button>
+              </div>
+              {availableColors.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {availableColors.map((color) => (
+                    <span
+                      key={color}
+                      className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm"
+                    >
+                      {color}
+                      <button
+                        type="button"
+                        onClick={() => removeColor(color)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        <X size={14} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Product Variants Section */}
+            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+              <div className="flex justify-between items-center mb-3">
+                <label className="block text-sm font-medium">Product Variants</label>
+                <div className="flex gap-2">
+                  {availableSizes.length > 0 && availableColors.length > 0 && formData.variants.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={addVariant}
+                      className="text-sm btn-primary px-3 py-1"
+                    >
+                      Generate All Combinations
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData({
+                        ...formData,
+                        variants: [
+                          ...formData.variants,
+                          {
+                            size: availableSizes[0] || '',
+                            color: availableColors[0] || '',
+                            stock: 0,
+                            sku: ''
+                          }
+                        ]
+                      })
+                    }}
+                    className="text-sm btn-secondary px-3 py-1 flex items-center gap-1"
+                  >
+                    <Plus size={14} />
+                    Add Variant
+                  </button>
+                </div>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                Manage stock and SKU for each size/color combination
+              </p>
+              
+              {formData.variants.length > 0 ? (
+                <div className="space-y-3 max-h-64 overflow-y-auto">
+                  {formData.variants.map((variant: any, index: number) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg"
+                    >
+                      <div className="flex-1 grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Size</label>
+                          <select
+                            value={variant.size || ''}
+                            onChange={(e) => updateVariant(index, 'size', e.target.value)}
+                            className="input text-sm"
+                          >
+                            <option value="">Select size</option>
+                            {availableSizes.map(size => (
+                              <option key={size} value={size}>{size}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Color</label>
+                          <select
+                            value={variant.color || ''}
+                            onChange={(e) => updateVariant(index, 'color', e.target.value)}
+                            className="input text-sm"
+                          >
+                            <option value="">Select color</option>
+                            {availableColors.map(color => (
+                              <option key={color} value={color}>{color}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Stock</label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={variant.stock || 0}
+                            onChange={(e) => updateVariant(index, 'stock', parseInt(e.target.value) || 0)}
+                            className="input text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">SKU</label>
+                          <input
+                            type="text"
+                            value={variant.sku || ''}
+                            onChange={(e) => updateVariant(index, 'sku', e.target.value)}
+                            className="input text-sm"
+                            placeholder="Auto-generated"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeVariant(index)}
+                        className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+                  {availableSizes.length === 0 || availableColors.length === 0
+                    ? 'Add sizes and colors first, then generate variants'
+                    : 'No variants added. Click "Generate All Combinations" to create all size/color combinations or "Add Variant" to add manually.'}
+                </p>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2">Status</label>
