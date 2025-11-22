@@ -1,29 +1,26 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
+const { validateRegistration, validateLogin } = require('../middleware/validation');
 
 const router = express.Router();
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'your-secret-key', {
-    expiresIn: process.env.JWT_EXPIRE || '7d',
-  });
+  return jwt.sign(
+    { id }, 
+    process.env.JWT_SECRET || 'your-secret-key', 
+    {
+      expiresIn: process.env.JWT_EXPIRE || '7d',
+      issuer: 'fashionhub-api',
+      audience: 'fashionhub-client',
+    }
+  );
 };
 
 // Register
-router.post('/register', [
-  body('name').trim().notEmpty().withMessage('Name is required'),
-  body('email').isEmail().withMessage('Please provide a valid email'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
-], async (req, res) => {
+router.post('/register', validateRegistration, async (req, res) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
     const { name, email, password } = req.body;
 
     const existingUser = await User.findOne({ email });
@@ -51,26 +48,27 @@ router.post('/register', [
 });
 
 // Login
-router.post('/login', [
-  body('email').isEmail().withMessage('Please provide a valid email'),
-  body('password').notEmpty().withMessage('Password is required'),
-], async (req, res) => {
+router.post('/login', validateLogin, async (req, res) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      // Don't reveal if user exists or not (security best practice)
+      return res.status(401).json({ 
+        error: 'Invalid credentials',
+        message: 'Invalid email or password',
+        requestId: req.id,
+      });
     }
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ 
+        error: 'Invalid credentials',
+        message: 'Invalid email or password',
+        requestId: req.id,
+      });
     }
 
     const token = generateToken(user._id);

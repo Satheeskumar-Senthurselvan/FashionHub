@@ -85,10 +85,20 @@ const orderSchema = new mongoose.Schema({
   },
 });
 
+// Performance indexes
+orderSchema.index({ user: 1, createdAt: -1 }); // User orders by date
+// Note: orderNumber already has unique: true in schema definition, so no need to add it again
+orderSchema.index({ orderStatus: 1, createdAt: -1 }); // Orders by status and date
+orderSchema.index({ paymentStatus: 1 }); // Payment status queries
+orderSchema.index({ createdAt: -1 }); // Sort by date
+orderSchema.index({ 'items.product': 1 }); // Product in orders
+orderSchema.index({ user: 1, orderStatus: 1 }); // User orders by status
+
 orderSchema.pre('save', async function(next) {
   if (!this.orderNumber) {
     this.orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
   }
+  this.updatedAt = Date.now();
   next();
 });
 

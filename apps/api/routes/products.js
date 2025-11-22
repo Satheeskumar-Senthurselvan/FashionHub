@@ -3,11 +3,12 @@ const Product = require('../models/Product');
 const { auth, admin } = require('../middleware/auth');
 const { logActivity, getClientIp, getUserAgent } = require('../utils/activityLogger');
 const { deleteImages } = require('../utils/cloudinary');
+const { cacheMiddleware, invalidateCache } = require('../utils/cache');
 
 const router = express.Router();
 
-// Get all products
-router.get('/', async (req, res) => {
+// Get all products (with caching and optimization)
+router.get('/', cacheMiddleware(300000), async (req, res) => {
   try {
     const {
       page = 1,
@@ -41,23 +42,29 @@ router.get('/', async (req, res) => {
     const sortOptions = {};
     sortOptions[sort] = order === 'asc' ? 1 : -1;
 
+    // Use lean() for better performance (returns plain JS objects)
+    // Use select() to only fetch needed fields
     const products = await Product.find(query)
+      .select('name slug description shortDescription price compareAtPrice images category featured bestSeller newArrival createdAt')
       .populate('category', 'name slug')
       .sort(sortOptions)
-      .limit(limit * 1)
-      .skip((page - 1) * limit)
+      .limit(Number(limit))
+      .skip((Number(page) - 1) * Number(limit))
+      .lean()
       .exec();
 
+    // Use estimatedDocumentCount for better performance on large collections
+    // Or use countDocuments if exact count is needed
     const total = await Product.countDocuments(query);
 
     res.json({
       products,
       totalPages: Math.ceil(total / limit),
-      currentPage: page,
+      currentPage: Number(page),
       total,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: error.message, requestId: req.id });
   }
 });
 
@@ -81,23 +88,27 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Get product by slug
-router.get('/slug/:slug', async (req, res) => {
+// Get product by slug (with caching)
+router.get('/slug/:slug', cacheMiddleware(600000), async (req, res) => {
   try {
-    const product = await Product.findOne({ slug: req.params.slug })
-      .populate('category', 'name slug');
+    // Use lean() and select() for better performance
+    const product = await Product.findOne({ slug: req.params.slug, status: 'active' })
+      .select('-__v') // Exclude version key
+      .populate('category', 'name slug')
+      .lean()
+      .exec();
 
     if (!product) {
-      return res.status(404).json({ message: 'Product not found' });
+      return res.status(404).json({ message: 'Product not found', requestId: req.id });
     }
 
     res.json(product);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: error.message, requestId: req.id });
   }
 });
 
-// Create product (Admin)
+// Create product (Admin) - invalidate cache
 router.post('/', auth, admin, async (req, res) => {
   try {
     const product = new Product(req.body);
@@ -114,6 +125,12 @@ router.post('/', auth, admin, async (req, res) => {
       ipAddress: getClientIp(req),
       userAgent: getUserAgent(req),
     });
+    
+    // Invalidate product cache
+    invalidateCache('/api/products');
+    if (product.slug) {
+      invalidateCache(`/api/products/slug/${product.slug}`);
+    }
     
     res.status(201).json(product);
   } catch (error) {
@@ -218,6 +235,15 @@ router.put('/:id', auth, admin, async (req, res) => {
       userAgent: getUserAgent(req),
     });
     
+    // Invalidate product cache
+    invalidateCache('/api/products');
+    if (product.slug) {
+      invalidateCache(`/api/products/slug/${product.slug}`);
+    }
+    if (oldProduct && oldProduct.slug) {
+      invalidateCache(`/api/products/slug/${oldProduct.slug}`);
+    }
+    
     res.json(product);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -249,6 +275,7 @@ router.delete('/:id', auth, admin, async (req, res) => {
     }
     
     const productName = product.name;
+    const productSlug = product.slug;
     await Product.findByIdAndDelete(req.params.id);
     
     // Log activity
@@ -262,6 +289,12 @@ router.delete('/:id', auth, admin, async (req, res) => {
       ipAddress: getClientIp(req),
       userAgent: getUserAgent(req),
     });
+    
+    // Invalidate product cache
+    invalidateCache('/api/products');
+    if (productSlug) {
+      invalidateCache(`/api/products/slug/${productSlug}`);
+    }
     
     res.json({ message: 'Product deleted' });
   } catch (error) {

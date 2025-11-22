@@ -40,6 +40,11 @@ const userSchema = new mongoose.Schema({
   },
 });
 
+// Performance indexes
+// Note: email already has unique: true in schema definition, so no need to add it again
+userSchema.index({ role: 1 }); // Role-based queries
+userSchema.index({ createdAt: -1 }); // Sort by registration date
+
 userSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();
   this.password = await bcrypt.hash(this.password, 10);

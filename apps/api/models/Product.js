@@ -72,7 +72,23 @@ const productSchema = new mongoose.Schema({
   },
 });
 
+// Text search index
 productSchema.index({ name: 'text', description: 'text', tags: 'text' });
+
+// Performance indexes for common queries
+// Note: slug already has unique: true in schema definition, so no need to add it again
+productSchema.index({ category: 1, status: 1 }); // Category filtering with status
+productSchema.index({ status: 1, featured: 1 }); // Featured products
+productSchema.index({ status: 1, bestSeller: 1 }); // Best sellers
+productSchema.index({ status: 1, newArrival: 1 }); // New arrivals
+productSchema.index({ createdAt: -1 }); // Sort by date
+productSchema.index({ price: 1 }); // Price sorting
+productSchema.index({ 'variants.stock': 1 }); // Stock queries
+productSchema.index({ status: 1, createdAt: -1 }); // Active products by date
+
+// Compound indexes for common query patterns
+productSchema.index({ category: 1, status: 1, price: 1 }); // Category + status + price
+productSchema.index({ status: 1, featured: 1, createdAt: -1 }); // Featured by date
 
 module.exports = mongoose.model('Product', productSchema);
 
