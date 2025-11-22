@@ -57,18 +57,30 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold">Site Settings</h1>
-        <LoadingButton onClick={saveSettings} isLoading={isSaving} className="btn-primary flex items-center gap-2">
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
+            <Save className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+          </div>
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Site Settings</h1>
+            <p className="text-gray-600 dark:text-gray-400">Configure your website settings and preferences</p>
+          </div>
+        </div>
+        <LoadingButton 
+          onClick={saveSettings} 
+          isLoading={isSaving} 
+          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
+        >
           <Save size={20} />
           Save Settings
         </LoadingButton>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 space-y-6">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-8 space-y-8">
         <div>
-          <h2 className="text-xl font-semibold mb-4">General Settings</h2>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 pb-3 border-b border-gray-200 dark:border-gray-700">General Settings</h2>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">Site Title</label>

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useCartStore } from '@clothing-shop/utils'
 import { useAuthStore } from '@clothing-shop/utils'
 import { ShoppingCart, User, Menu, X, Search, Moon, Sun, LogOut } from 'lucide-react'
+import SearchAutocomplete from '@/components/products/SearchAutocomplete'
 import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -90,21 +91,9 @@ export default function Header() {
           </nav>
 
           {/* Search Bar */}
-          <form onSubmit={handleSearch} className="hidden lg:flex items-center flex-1 max-w-md mx-8">
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-l-lg bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 bg-primary-600 text-white rounded-r-lg hover:bg-primary-700 transition-colors"
-            >
-              <Search size={20} />
-            </button>
-          </form>
+          <div className="hidden lg:flex items-center flex-1 max-w-md mx-8">
+            <SearchAutocomplete />
+          </div>
 
           {/* Right Side Actions */}
           <div className="flex items-center space-x-4">

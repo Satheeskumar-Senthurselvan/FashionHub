@@ -6,8 +6,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { useCartStore, formatCurrency, useAuthStore, api } from '@clothing-shop/utils'
-import { ShoppingCart, Grid, List, Heart } from 'lucide-react'
+import { ShoppingCart, Grid, List, Heart, Eye } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { ProductGridSkeleton } from '@clothing-shop/ui'
+import ProductQuickView from './ProductQuickView'
 
 interface ProductGridProps {
   products: any[]
@@ -20,6 +22,7 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [wishlistItems, setWishlistItems] = useState<Set<string>>(new Set())
   const [wishlistLoading, setWishlistLoading] = useState<Set<string>>(new Set())
+  const [quickViewProduct, setQuickViewProduct] = useState<any>(null)
   const addItem = useCartStore((state) => state.addItem)
 
   useEffect(() => {
@@ -93,17 +96,7 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
   }
 
   if (loading) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="animate-pulse">
-            <div className="bg-gray-200 dark:bg-gray-700 h-64 rounded-lg mb-4" />
-            <div className="bg-gray-200 dark:bg-gray-700 h-4 rounded mb-2" />
-            <div className="bg-gray-200 dark:bg-gray-700 h-4 rounded w-2/3" />
-          </div>
-        ))}
-      </div>
-    )
+    return <ProductGridSkeleton count={6} />
   }
 
   if (products.length === 0) {
@@ -152,7 +145,7 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="group relative bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-shadow"
+              className="group relative bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all border border-gray-200 dark:border-gray-700"
             >
               <Link href={`/products/${product.slug || product._id}`}>
                 <div className="relative h-64 overflow-hidden">
@@ -162,18 +155,31 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
                     fill
                     className="object-cover group-hover:scale-110 transition-transform duration-300"
                   />
-                  <button
-                    onClick={(e) => handleWishlistToggle(product, e)}
-                    disabled={wishlistLoading.has(product._id)}
-                    className={`absolute top-2 right-2 p-2 rounded-full transition-colors ${
-                      wishlistItems.has(product._id)
-                        ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
-                        : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                    title={wishlistItems.has(product._id) ? 'Remove from wishlist' : 'Add to wishlist'}
-                  >
-                    <Heart size={18} className={wishlistItems.has(product._id) ? 'fill-current' : ''} />
-                  </button>
+                  <div className="absolute top-2 right-2 flex gap-2">
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setQuickViewProduct(product)
+                      }}
+                      className="p-2 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors opacity-0 group-hover:opacity-100"
+                      title="Quick View"
+                    >
+                      <Eye size={18} />
+                    </button>
+                    <button
+                      onClick={(e) => handleWishlistToggle(product, e)}
+                      disabled={wishlistLoading.has(product._id)}
+                      className={`p-2 rounded-full transition-colors ${
+                        wishlistItems.has(product._id)
+                          ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
+                          : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+                      } opacity-0 group-hover:opacity-100`}
+                      title={wishlistItems.has(product._id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                    >
+                      <Heart size={18} className={wishlistItems.has(product._id) ? 'fill-current' : ''} />
+                    </button>
+                  </div>
                 </div>
               </Link>
               <div className="p-4">
@@ -205,7 +211,7 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="flex gap-4 bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 hover:shadow-xl transition-shadow"
+              className="flex gap-4 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 hover:shadow-xl transition-all border border-gray-200 dark:border-gray-700"
             >
               <Link href={`/products/${product.slug || product._id}`} className="relative">
                 <div className="relative w-32 h-32 flex-shrink-0">
@@ -257,7 +263,7 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
                     </button>
                     <button
                       onClick={() => handleAddToCart(product)}
-                      className="btn-primary"
+                      className="px-4 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
                     >
                       Add to Cart
                     </button>
@@ -268,6 +274,12 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
           ))}
         </div>
       )}
+
+      <ProductQuickView
+        product={quickViewProduct}
+        isOpen={!!quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
-import { Save } from 'lucide-react'
+import { Save, FileText } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { LoadingButton } from '@clothing-shop/ui'
 import ImageUpload from '@/components/ImageUpload'
@@ -74,48 +74,68 @@ export default function AdminContentPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-8">Content Management</h1>
+    <div className="space-y-8">
+      <div className="flex items-center gap-3">
+        <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
+          <FileText className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+        </div>
+        <div>
+          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Content Management</h1>
+          <p className="text-gray-600 dark:text-gray-400">Manage banners, testimonials, and other content</p>
+        </div>
+      </div>
       
-      <div className="flex gap-2 mb-6 border-b">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-2 mb-6 flex gap-2">
         <button
           onClick={() => setActiveTab('banners')}
-          className={`px-4 py-2 ${activeTab === 'banners' ? 'border-b-2 border-primary-600' : ''}`}
+          className={`px-6 py-3 rounded-xl font-semibold transition-all ${
+            activeTab === 'banners' 
+              ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-lg' 
+              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
         >
           Hero Banners
         </button>
         <button
           onClick={() => setActiveTab('testimonials')}
-          className={`px-4 py-2 ${activeTab === 'testimonials' ? 'border-b-2 border-primary-600' : ''}`}
+          className={`px-6 py-3 rounded-xl font-semibold transition-all ${
+            activeTab === 'testimonials' 
+              ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-lg' 
+              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
         >
           Testimonials
         </button>
         <button
           onClick={() => setActiveTab('integrations')}
-          className={`px-4 py-2 ${activeTab === 'integrations' ? 'border-b-2 border-primary-600' : ''}`}
+          className={`px-6 py-3 rounded-xl font-semibold transition-all ${
+            activeTab === 'integrations' 
+              ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-lg' 
+              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
         >
           Integrations
         </button>
       </div>
 
       {activeTab === 'banners' && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-          <h2 className="text-2xl font-bold mb-4">Hero Banners</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Hero Banners</h2>
           <BannerEditor banners={heroBanners} onSave={(banners) => saveContent('hero-banners', banners)} />
         </div>
       )}
 
       {activeTab === 'testimonials' && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-          <h2 className="text-2xl font-bold mb-4">Testimonials</h2>
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Testimonials</h2>
           <TestimonialEditor testimonials={testimonials} onSave={(tests) => saveContent('testimonials', tests)} />
         </div>
       )}
 
       {activeTab === 'integrations' && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 space-y-6">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 space-y-8">
           <div>
-            <h2 className="text-2xl font-bold mb-4">Spotify Playlist</h2>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 pb-3 border-b border-gray-200 dark:border-gray-700">Spotify Playlist</h2>
             <input
               type="text"
               value={spotifyUrl}
@@ -125,7 +145,7 @@ export default function AdminContentPage() {
             />
             <button
               onClick={() => saveContent('spotify-playlist', { url: spotifyUrl })}
-              className="btn-primary flex items-center gap-2"
+              className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
             >
               <Save size={20} />
               Save

@@ -16,10 +16,12 @@ export default function AdminLayout({
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
       <AdminSidebar />
-      <main className="flex-1 ml-64 p-8">
-        {children}
+      <main className="flex-1 ml-64 min-h-screen">
+        <div className="p-8">
+          {children}
+        </div>
       </main>
     </div>
   )

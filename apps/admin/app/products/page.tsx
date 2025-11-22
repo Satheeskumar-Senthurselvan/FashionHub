@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore, formatCurrency } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
 import { motion } from 'framer-motion'
-import { Plus, Edit, Trash2, Search, X } from 'lucide-react'
+import { Plus, Edit, Trash2, Search, X, ShoppingCart } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Link from 'next/link'
-import { LoadingSpinner } from '@clothing-shop/ui'
+import { LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
 import { LoadingButton } from '@clothing-shop/ui'
 import ImageUpload from '@/components/ImageUpload'
 
@@ -75,37 +75,54 @@ export default function AdminProductsPage() {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <LoadingSpinner fullScreen={false} text="Loading products..." />
+        <div className="flex items-center justify-between mb-8">
+          <div className="bg-gray-200 dark:bg-gray-700 h-9 rounded w-48 animate-pulse" />
+          <div className="bg-gray-200 dark:bg-gray-700 h-10 rounded w-32 animate-pulse" />
+        </div>
+        <div className="mb-6">
+          <div className="bg-gray-200 dark:bg-gray-700 h-10 rounded w-full max-w-md animate-pulse" />
+        </div>
+        <TableSkeleton rows={8} columns={7} />
       </div>
     )
   }
 
   return (
-    <>
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold">Product Management</h1>
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
+            <ShoppingCart className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+          </div>
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Product Management</h1>
+            <p className="text-gray-600 dark:text-gray-400">Manage your product catalog, inventory, and pricing</p>
+          </div>
+        </div>
         <button
           onClick={() => {
             setEditingProduct(null)
             setShowForm(true)
           }}
-          className="btn-primary flex items-center gap-2"
+          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
         >
           <Plus size={20} />
           Add Product
         </button>
       </div>
 
-      <div className="mb-6 flex gap-4">
-        <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-          <input
-            type="text"
-            placeholder="Search products..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 input"
-          />
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
+        <div className="flex gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+            <input
+              type="text"
+              placeholder="Search products by name, SKU, or description..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+            />
+          </div>
         </div>
       </div>
 
@@ -125,86 +142,109 @@ export default function AdminProductsPage() {
         />
       )}
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-100 dark:bg-gray-700">
-            <tr>
-              <th className="text-left p-4">Image</th>
-              <th className="text-left p-4">Name</th>
-              <th className="text-left p-4">Category</th>
-              <th className="text-left p-4">Price</th>
-              <th className="text-left p-4">Status</th>
-              <th className="text-left p-4">Featured</th>
-              <th className="text-left p-4">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredProducts.map((product) => (
-              <tr key={product._id} className="border-b border-gray-200 dark:border-gray-700">
-                <td className="p-4">
-                  <img
-                    src={product.images[0]?.url || '/placeholder.jpg'}
-                    alt={product.name}
-                    className="w-16 h-16 object-cover rounded"
-                  />
-                </td>
-                <td className="p-4">
-                  <a 
-                    href={`http://localhost:3000/products/${product.slug || product._id}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="hover:text-primary-600"
-                  >
-                    {product.name}
-                  </a>
-                </td>
-                <td className="p-4">{product.category?.name || 'N/A'}</td>
-                <td className="p-4">{formatCurrency(product.price)}</td>
-                <td className="p-4">
-                  <span className={`px-2 py-1 rounded text-sm ${
-                    product.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {product.status}
-                  </span>
-                </td>
-                <td className="p-4">
-                  {product.featured && <span className="text-yellow-500">★</span>}
-                  {product.bestSeller && <span className="text-blue-500 ml-1">🔥</span>}
-                  {product.newArrival && <span className="text-green-500 ml-1">NEW</span>}
-                </td>
-                <td className="p-4">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => {
-                        setEditingProduct(product)
-                        setShowForm(true)
-                      }}
-                      className="p-2 text-blue-600 hover:bg-blue-50 rounded"
-                    >
-                      <Edit size={18} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(product._id)}
-                      disabled={deletingId === product._id}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded disabled:opacity-50"
-                    >
-                      {deletingId === product._id ? (
-                        <LoadingSpinner size="sm" />
-                      ) : (
-                        <Trash2 size={18} />
-                      )}
-                    </button>
-                  </div>
-                </td>
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="px-6 py-5 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Products ({filteredProducts.length})</h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50 dark:bg-gray-900/50">
+              <tr>
+                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Image</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Name</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Category</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Price</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Status</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Featured</th>
+                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {filteredProducts.length === 0 && (
-          <div className="p-8 text-center text-gray-500">No products found</div>
-        )}
+            </thead>
+            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              {filteredProducts.map((product) => (
+                <tr key={product._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                  <td className="p-4">
+                    <img
+                      src={product.images[0]?.url || '/placeholder.jpg'}
+                      alt={product.name}
+                      className="w-16 h-16 object-cover rounded-lg shadow-sm"
+                    />
+                  </td>
+                  <td className="p-4">
+                    <a 
+                      href={`http://localhost:3000/products/${product.slug || product._id}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="font-medium text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+                    >
+                      {product.name}
+                    </a>
+                  </td>
+                  <td className="p-4">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">{product.category?.name || 'N/A'}</span>
+                  </td>
+                  <td className="p-4">
+                    <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(product.price)}</span>
+                  </td>
+                  <td className="p-4">
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                      (product.status || 'active') === 'active' 
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' 
+                        : (product.status || 'active') === 'inactive'
+                        ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                        : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                    }`}>
+                      {(product.status || 'active').charAt(0).toUpperCase() + (product.status || 'active').slice(1)}
+                    </span>
+                  </td>
+                  <td className="p-4">
+                    <div className="flex gap-2">
+                      {product.featured && <span className="px-2 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 rounded text-xs font-semibold">★ Featured</span>}
+                      {product.bestSeller && <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded text-xs font-semibold">🔥 Best</span>}
+                      {product.newArrival && <span className="px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded text-xs font-semibold">NEW</span>}
+                    </div>
+                  </td>
+                  <td className="p-4">
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingProduct(product)
+                          setShowForm(true)
+                        }}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                        title="Edit"
+                      >
+                        <Edit size={18} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(product._id)}
+                        disabled={deletingId === product._id}
+                        className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg disabled:opacity-50 transition-colors"
+                        title="Delete"
+                      >
+                        {deletingId === product._id ? (
+                          <LoadingSpinner size="sm" />
+                        ) : (
+                          <Trash2 size={18} />
+                        )}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filteredProducts.length === 0 && (
+            <div className="p-12 text-center">
+              <div className="flex flex-col items-center gap-3">
+                <Package className="text-gray-400" size={48} />
+                <p className="text-gray-500 dark:text-gray-400 font-medium">No products found</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">Try adjusting your search criteria</p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -359,7 +399,7 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+        className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700"
       >
         <div className="p-6">
           <h2 className="text-2xl font-bold mb-4">
@@ -471,7 +511,7 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
                 <button
                   type="button"
                   onClick={addSize}
-                  className="btn-primary px-4"
+                  className="px-4 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all"
                 >
                   <Plus size={18} />
                 </button>
@@ -512,7 +552,7 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
                 <button
                   type="button"
                   onClick={addColor}
-                  className="btn-primary px-4"
+                  className="px-4 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all"
                 >
                   <Plus size={18} />
                 </button>
@@ -547,7 +587,7 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
                     <button
                       type="button"
                       onClick={addVariant}
-                      className="text-sm btn-primary px-3 py-1"
+                      className="text-sm px-3 py-1 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all"
                     >
                       Generate All Combinations
                     </button>
@@ -568,7 +608,7 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
                         ]
                       })
                     }}
-                    className="text-sm btn-secondary px-3 py-1 flex items-center gap-1"
+                    className="text-sm px-3 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all flex items-center gap-1"
                   >
                     <Plus size={14} />
                     Add Variant
@@ -703,7 +743,7 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
               </label>
             </div>
             <div className="flex gap-4 justify-end">
-              <button type="button" onClick={onClose} className="btn-secondary">
+              <button type="button" onClick={onClose} className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all">
                 Cancel
               </button>
               <LoadingButton type="submit" isLoading={isLoading}>

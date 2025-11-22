@@ -1,6 +1,6 @@
 const express = require('express');
 const Product = require('../models/Product');
-const { auth, admin, staff } = require('../middleware/auth');
+const { auth, admin, staff, optionalAuth } = require('../middleware/auth');
 const { logActivity, getClientIp, getUserAgent } = require('../utils/activityLogger');
 const { deleteImages } = require('../utils/cloudinary');
 const { cacheMiddleware, invalidateCache } = require('../utils/cache');
@@ -8,7 +8,8 @@ const { cacheMiddleware, invalidateCache } = require('../utils/cache');
 const router = express.Router();
 
 // Get all products (with caching and optimization)
-router.get('/', cacheMiddleware(300000), async (req, res) => {
+// Public users see only active products, admin/staff can see all
+router.get('/', cacheMiddleware(300000), optionalAuth, async (req, res) => {
   try {
     const {
       page = 1,
@@ -24,7 +25,23 @@ router.get('/', cacheMiddleware(300000), async (req, res) => {
       maxPrice,
     } = req.query;
 
-    const query = { status: 'active' };
+    // For admin/staff users, allow fetching all products (including inactive/draft)
+    // For public users, only show active products
+    const query = {};
+    
+    // Check if user is authenticated and has staff access
+    const hasStaffAccess = req.user && (
+      req.user.role === 'super_admin' || 
+      req.user.role === 'admin' || 
+      req.user.role === 'staff'
+    );
+    
+    // Only filter by status for public users, or if explicitly requested
+    if (!hasStaffAccess && req.query.status !== 'all') {
+      query.status = 'active';
+    } else if (req.query.status && req.query.status !== 'all') {
+      query.status = req.query.status;
+    }
 
     if (category) query.category = category;
     if (featured === 'true') query.featured = true;
@@ -45,7 +62,7 @@ router.get('/', cacheMiddleware(300000), async (req, res) => {
     // Use lean() for better performance (returns plain JS objects)
     // Use select() to only fetch needed fields
     const products = await Product.find(query)
-      .select('name slug description shortDescription price compareAtPrice images category featured bestSeller newArrival createdAt')
+      .select('name slug description shortDescription price compareAtPrice images category featured bestSeller newArrival status createdAt')
       .populate('category', 'name slug')
       .sort(sortOptions)
       .limit(Number(limit))

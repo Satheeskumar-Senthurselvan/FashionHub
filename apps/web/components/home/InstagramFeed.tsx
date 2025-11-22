@@ -40,7 +40,7 @@ export default function InstagramFeed() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
-      className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6"
+      className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6"
     >
       <div className="flex items-center mb-4">
         <Instagram className="w-6 h-6 mr-2" />

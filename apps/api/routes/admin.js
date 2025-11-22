@@ -3,12 +3,12 @@ const Product = require('../models/Product');
 const Order = require('../models/Order');
 const User = require('../models/User');
 const Review = require('../models/Review');
-const { auth, admin } = require('../middleware/auth');
+const { auth, staff } = require('../middleware/auth');
 
 const router = express.Router();
 
-// All routes require admin authentication
-router.use(auth, admin);
+// All routes require staff, admin, or super_admin authentication
+router.use(auth, staff);
 
 // Dashboard stats
 router.get('/dashboard', async (req, res) => {

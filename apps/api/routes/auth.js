@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
 const { validateRegistration, validateLogin, normalizeGmailAddress } = require('../middleware/validation');
+const { logActivity, getClientIp, getUserAgent } = require('../utils/activityLogger');
 
 const router = express.Router();
 
@@ -94,6 +95,20 @@ router.post('/login', validateLogin, async (req, res) => {
     }
     
     if (!user) {
+      // Log failed login attempt (without user info for security)
+      await logActivity({
+        userId: null, // No user found
+        action: 'login.failed',
+        entityType: 'auth',
+        description: `Failed login attempt for ${normalizedEmail}`,
+        metadata: {
+          email: normalizedEmail,
+          reason: 'user_not_found',
+        },
+        ipAddress: getClientIp(req),
+        userAgent: getUserAgent(req),
+      });
+      
       // Don't reveal if user exists or not (security best practice)
       return res.status(401).json({ 
         error: 'Invalid credentials',
@@ -106,6 +121,22 @@ router.post('/login', validateLogin, async (req, res) => {
     const isMatch = await user.comparePassword(password);
     
     if (!isMatch) {
+      // Log failed login attempt (wrong password)
+      await logActivity({
+        userId: user._id,
+        action: 'login.failed',
+        entityType: 'auth',
+        description: `Failed login attempt for ${user.name} (${user.role}) - wrong password`,
+        metadata: {
+          email: normalizedEmail,
+          userId: user._id.toString(),
+          role: user.role,
+          reason: 'wrong_password',
+        },
+        ipAddress: getClientIp(req),
+        userAgent: getUserAgent(req),
+      });
+      
       return res.status(401).json({ 
         error: 'Invalid credentials',
         message: 'Invalid email or password',
@@ -115,6 +146,20 @@ router.post('/login', validateLogin, async (req, res) => {
 
     // Generate token
     const token = generateToken(user._id);
+
+    // Log login activity
+    await logActivity({
+      userId: user._id,
+      action: 'login',
+      entityType: 'auth',
+      description: `${user.name} (${user.role}) logged in`,
+      metadata: {
+        email: normalizedEmail,
+        role: user.role,
+      },
+      ipAddress: getClientIp(req),
+      userAgent: getUserAgent(req),
+    });
 
     res.json({
       token,

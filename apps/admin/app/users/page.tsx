@@ -6,8 +6,7 @@ import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
 import { Edit } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { LoadingButton } from '@clothing-shop/ui'
-import { LoadingSpinner } from '@clothing-shop/ui'
+import { LoadingButton, LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
 
 export default function AdminUsersPage() {
   const router = useRouter()
@@ -52,8 +51,16 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-8">User Management</h1>
+    <div className="space-y-8">
+      <div className="flex items-center gap-3">
+        <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
+          <Edit className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+        </div>
+        <div>
+          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">User Management</h1>
+          <p className="text-gray-600 dark:text-gray-400">Manage user accounts, roles, and permissions</p>
+        </div>
+      </div>
 
       {editingUser && (
         <UserEditForm
@@ -65,48 +72,72 @@ export default function AdminUsersPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <LoadingSpinner text="Loading users..." />
+        <div className="space-y-4">
+          <div className="flex items-center justify-between mb-6 animate-pulse">
+            <div className="bg-gray-200 dark:bg-gray-700 h-9 rounded w-48" />
+          </div>
+          <TableSkeleton rows={8} columns={5} />
         </div>
       ) : (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-          <table className="w-full">
-          <thead className="bg-gray-100 dark:bg-gray-700">
-            <tr>
-              <th className="text-left p-4">Name</th>
-              <th className="text-left p-4">Email</th>
-              <th className="text-left p-4">Role</th>
-              <th className="text-left p-4">Joined</th>
-              <th className="text-left p-4">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user._id} className="border-b border-gray-200 dark:border-gray-700">
-                <td className="p-4">{user.name}</td>
-                <td className="p-4">{user.email}</td>
-                <td className="p-4">
-                  <span className={`px-2 py-1 rounded text-sm ${
-                    user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
-                    user.role === 'staff' ? 'bg-blue-100 text-blue-800' :
-                    'bg-gray-100 text-gray-800'
-                  }`}>
-                    {user.role}
-                  </span>
-                </td>
-                <td className="p-4">{new Date(user.createdAt).toLocaleDateString()}</td>
-                <td className="p-4">
-                  <button
-                    onClick={() => setEditingUser(user)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 rounded"
-                  >
-                    <Edit size={18} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <div className="px-6 py-5 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Users ({users.length})</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-900/50">
+                <tr>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Name</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Email</th>
+                      <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Role</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Joined</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                {users.map((user) => (
+                  <tr key={user._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                    <td className="p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-md">
+                          {user.name?.charAt(0).toUpperCase() || 'U'}
+                        </div>
+                        <span className="font-medium text-gray-900 dark:text-white">{user.name}</span>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <span className="text-sm text-gray-600 dark:text-gray-400">{user.email}</span>
+                    </td>
+                    <td className="p-4">
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                        user.role === 'super_admin' 
+                          ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
+                        user.role === 'admin' 
+                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                        user.role === 'staff' 
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                        'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                      }`}>
+                        {user.role.replace('_', ' ').toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="p-4 text-sm text-gray-600 dark:text-gray-400">
+                      {new Date(user.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="p-4">
+                      <button
+                        onClick={() => setEditingUser(user)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                        title="Edit User"
+                      >
+                        <Edit size={18} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
@@ -161,7 +192,7 @@ function UserEditForm({ user, onClose, onSave, saving }: any) {
             </select>
           </div>
           <div className="flex gap-4 justify-end">
-            <button type="button" onClick={onClose} className="btn-secondary">
+            <button type="button" onClick={onClose} className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all">
               Cancel
             </button>
             <LoadingButton type="submit" isLoading={saving}>

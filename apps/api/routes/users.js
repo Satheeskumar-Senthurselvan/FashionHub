@@ -1,6 +1,7 @@
 const express = require('express');
 const User = require('../models/User');
 const { auth, admin, superAdmin, hasAdminAccess } = require('../middleware/auth');
+const { logActivity, getClientIp, getUserAgent } = require('../utils/activityLogger');
 
 const router = express.Router();
 
@@ -101,6 +102,23 @@ router.put('/:id', auth, admin, async (req, res) => {
       req.body,
       { new: true, runValidators: true }
     ).select('-password');
+    
+    // Log user update activity
+    await logActivity({
+      userId: req.user._id,
+      action: 'user.updated',
+      entityType: 'user',
+      entityId: user._id.toString(),
+      description: `${req.user.name} (${req.user.role}) updated user ${user.name} (${user.role})`,
+      metadata: {
+        updatedUserId: user._id.toString(),
+        updatedUserRole: user.role,
+        changes: req.body,
+      },
+      ipAddress: getClientIp(req),
+      userAgent: getUserAgent(req),
+    });
+    
     res.json(user);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -119,15 +137,32 @@ router.put('/:id/role', auth, superAdmin, async (req, res) => {
       });
     }
 
+    const oldUser = await User.findById(req.params.id);
+    if (!oldUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { role },
       { new: true, runValidators: true }
     ).select('-password');
     
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
+    // Log role change activity
+    await logActivity({
+      userId: req.user._id,
+      action: 'user.role_changed',
+      entityType: 'user',
+      entityId: user._id.toString(),
+      description: `${req.user.name} (super_admin) changed ${user.name}'s role from ${oldUser.role} to ${role}`,
+      metadata: {
+        targetUserId: user._id.toString(),
+        oldRole: oldUser.role,
+        newRole: role,
+      },
+      ipAddress: getClientIp(req),
+      userAgent: getUserAgent(req),
+    });
     
     res.json({ message: `User role updated to ${role}`, user });
   } catch (error) {
@@ -138,10 +173,28 @@ router.put('/:id/role', auth, superAdmin, async (req, res) => {
 // Delete user (Super Admin only)
 router.delete('/:id', auth, superAdmin, async (req, res) => {
   try {
-    const user = await User.findByIdAndDelete(req.params.id);
+    const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
+    
+    // Log user deletion activity
+    await logActivity({
+      userId: req.user._id,
+      action: 'user.deleted',
+      entityType: 'user',
+      entityId: user._id.toString(),
+      description: `${req.user.name} (super_admin) deleted user ${user.name} (${user.role})`,
+      metadata: {
+        deletedUserId: user._id.toString(),
+        deletedUserRole: user.role,
+        deletedUserEmail: user.email,
+      },
+      ipAddress: getClientIp(req),
+      userAgent: getUserAgent(req),
+    });
+    
+    await User.findByIdAndDelete(req.params.id);
     res.json({ message: 'User deleted successfully' });
   } catch (error) {
     res.status(400).json({ message: error.message });

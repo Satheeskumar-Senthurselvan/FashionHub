@@ -8,6 +8,18 @@ import { api } from '@clothing-shop/utils'
 import toast from 'react-hot-toast'
 import { motion } from 'framer-motion'
 import { LoadingButton } from '@clothing-shop/ui'
+import { 
+  Lock, 
+  Mail, 
+  Eye, 
+  EyeOff, 
+  User,
+  ArrowRight,
+  Sparkles,
+  Shield,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-react'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -19,14 +31,59 @@ export default function LoginPage() {
     email: '',
     password: '',
   })
+  const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState(false)
+  const [passwordError, setPasswordError] = useState(false)
+
+  const validateEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return emailRegex.test(email)
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value })
+    const { name, value } = e.target
+    setFormData({ ...formData, [name]: value })
+    
+    if (name === 'email') {
+      setEmailError(false)
+      if (value && !validateEmail(value)) {
+        setEmailError(true)
+      }
+    }
+    if (name === 'password') {
+      setPasswordError(false)
+    }
+    setError(null)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError(null)
+    setEmailError(false)
+    setPasswordError(false)
+
+    // Validation
+    if (!formData.email.trim()) {
+      setEmailError(true)
+      setError('Email is required')
+      return
+    }
+
+    if (!validateEmail(formData.email.trim())) {
+      setEmailError(true)
+      setError('Please enter a valid email address')
+      return
+    }
+
+    if (!formData.password) {
+      setPasswordError(true)
+      setError('Password is required')
+      return
+    }
+
     setIsLoading(true)
 
     try {
@@ -59,6 +116,9 @@ export default function LoginPage() {
       const errorMessage = error.response?.data?.message || 
                           error.response?.data?.error || 
                           'Login failed. Please check your credentials.'
+      setError(errorMessage)
+      setEmailError(true)
+      setPasswordError(true)
       toast.error(errorMessage)
     } finally {
       setIsLoading(false)
@@ -66,54 +126,202 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-16">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-md mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-md p-8"
-      >
-        <h1 className="text-3xl font-bold mb-8 text-center">Login</h1>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium mb-2">Email</label>
-            <input
-              type="email"
-              name="email"
-              required
-              value={formData.email}
-              onChange={handleChange}
-              className="input"
-              placeholder="your@email.com"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Password</label>
-            <input
-              type="password"
-              name="password"
-              required
-              value={formData.password}
-              onChange={handleChange}
-              className="input"
-              placeholder="••••••••"
-            />
-          </div>
-          <LoadingButton
-            type="submit"
-            isLoading={isLoading}
-            className="w-full btn-primary"
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-purple-600 text-white">
+        <div className="absolute inset-0 bg-black/20" />
+        <div className="absolute inset-0">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-primary-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob" />
+          <div className="absolute top-40 right-10 w-72 h-72 bg-purple-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000" />
+          <div className="absolute -bottom-8 left-1/2 w-72 h-72 bg-pink-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-4000" />
+        </div>
+        <div className="relative container mx-auto px-4 py-12 md:py-16">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="text-center max-w-2xl mx-auto"
           >
-            Login
-          </LoadingButton>
-        </form>
-        <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
-          Don't have an account?{' '}
-          <Link href="/register" className="text-primary-600 hover:underline">
-            Register
-          </Link>
-        </p>
-      </motion.div>
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+              className="inline-block mb-6"
+            >
+              <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto">
+                <User className="w-10 h-10" />
+              </div>
+            </motion.div>
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">Welcome Back</h1>
+            <p className="text-xl text-white/90">Sign in to your account to continue shopping</p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Login Form */}
+      <section className="py-12 bg-gray-50 dark:bg-gray-800 -mt-8">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="max-w-md mx-auto"
+          >
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+              {/* Card Header */}
+              <div className="bg-gradient-to-r from-primary-600 to-purple-600 p-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                    <Lock className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-white">Sign In</h2>
+                    <p className="text-sm text-white/80">Enter your credentials to continue</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Body */}
+              <div className="p-6 md:p-8">
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-start gap-3"
+                  >
+                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+                  </motion.div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Email Field */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <Mail className={`w-5 h-5 ${emailError ? 'text-red-500' : 'text-gray-400'}`} />
+                      </div>
+                      <input
+                        type="email"
+                        name="email"
+                        required
+                        value={formData.email}
+                        onChange={handleChange}
+                        className={`w-full pl-12 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 transition-all ${
+                          emailError
+                            ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20 bg-red-50 dark:bg-red-900/10'
+                            : 'border-gray-200 dark:border-gray-700 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-800 text-gray-900 dark:text-white'
+                        }`}
+                        placeholder="your@email.com"
+                        disabled={isLoading}
+                      />
+                      {formData.email && validateEmail(formData.email) && !emailError && (
+                        <div className="absolute inset-y-0 right-0 pr-4 flex items-center">
+                          <CheckCircle2 className="w-5 h-5 text-green-500" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Password Field */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <Lock className={`w-5 h-5 ${passwordError ? 'text-red-500' : 'text-gray-400'}`} />
+                      </div>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        name="password"
+                        required
+                        value={formData.password}
+                        onChange={handleChange}
+                        className={`w-full pl-12 pr-12 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 transition-all ${
+                          passwordError
+                            ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20 bg-red-50 dark:bg-red-900/10'
+                            : 'border-gray-200 dark:border-gray-700 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-800 text-gray-900 dark:text-white'
+                        }`}
+                        placeholder="••••••••"
+                        disabled={isLoading}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                        disabled={isLoading}
+                      >
+                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Remember Me & Forgot Password */}
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                        disabled={isLoading}
+                      />
+                      <span className="text-sm text-gray-700 dark:text-gray-300">Remember me</span>
+                    </label>
+                    <Link
+                      href="/forgot-password"
+                      className="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium transition-colors"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+
+                  {/* Submit Button */}
+                  <LoadingButton
+                    type="submit"
+                    isLoading={isLoading}
+                    className="w-full px-6 py-4 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:transform-none disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {!isLoading && <Lock className="w-5 h-5" />}
+                    Sign In
+                    {!isLoading && <ArrowRight className="w-5 h-5" />}
+                  </LoadingButton>
+                </form>
+
+                {/* Divider */}
+                <div className="relative my-8">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
+                  </div>
+                  <div className="relative flex justify-center text-sm">
+                    <span className="px-4 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400">
+                      New to our store?
+                    </span>
+                  </div>
+                </div>
+
+                {/* Register Link */}
+                <Link
+                  href="/register"
+                  className="block w-full px-6 py-3 border-2 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:border-primary-500 hover:text-primary-600 dark:hover:text-primary-400 transition-all text-center"
+                >
+                  Create an Account
+                </Link>
+
+                {/* Security Badge */}
+                <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 flex items-center justify-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                  <Shield className="w-4 h-4" />
+                  <span>Your data is encrypted and secure</span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
     </div>
   )
 }

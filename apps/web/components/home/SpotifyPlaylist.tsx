@@ -36,7 +36,7 @@ export default function SpotifyPlaylist() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
-      className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6"
+      className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6"
     >
       <h3 className="text-2xl font-bold mb-4">Shop Music</h3>
       <div className="aspect-video">

@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
-import { Plus, Edit, Trash2 } from 'lucide-react'
+import { Plus, Edit, Trash2, FileText } from 'lucide-react'
+import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { LoadingButton } from '@clothing-shop/ui'
+import { LoadingButton, LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
 import ImageUpload from '@/components/ImageUpload'
 
 export default function AdminBlogPage() {
@@ -15,6 +16,7 @@ export default function AdminBlogPage() {
   const [posts, setPosts] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [editingPost, setEditingPost] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!isAuthenticated() || !isAdmin()) {
@@ -25,11 +27,14 @@ export default function AdminBlogPage() {
   }, [])
 
   const fetchPosts = async () => {
+    setLoading(true)
     try {
       const response = await api.get('/blog')
       setPosts(response.data.posts || [])
     } catch (error) {
       console.error('Error fetching posts:', error)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -45,16 +50,36 @@ export default function AdminBlogPage() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <div className="flex items-center justify-between animate-pulse">
+          <div className="bg-gray-200 dark:bg-gray-700 h-9 rounded w-48" />
+          <div className="bg-gray-200 dark:bg-gray-700 h-10 rounded w-32" />
+        </div>
+        <TableSkeleton rows={6} columns={5} />
+      </div>
+    )
+  }
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold">Blog Management</h1>
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
+            <FileText className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+          </div>
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Blog Management</h1>
+            <p className="text-gray-600 dark:text-gray-400">Create and manage blog posts</p>
+          </div>
+        </div>
         <button
           onClick={() => {
             setEditingPost(null)
             setShowForm(true)
           }}
-          className="btn-primary flex items-center gap-2"
+          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
         >
           <Plus size={20} />
           Add Post
@@ -77,11 +102,17 @@ export default function AdminBlogPage() {
       )}
 
       <div className="space-y-4">
-        {posts.map((post) => (
-          <div key={post._id} className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+        {posts.map((post, index) => (
+          <motion.div
+            key={post._id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-xl transition-all"
+          >
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <h3 className="text-xl font-semibold mb-2">{post.title}</h3>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{post.title}</h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-2">{post.excerpt || post.content?.substring(0, 150)}</p>
                 <div className="flex gap-4 text-sm text-gray-500">
                   <span>Status: {post.status}</span>
@@ -95,19 +126,21 @@ export default function AdminBlogPage() {
                     setEditingPost(post)
                     setShowForm(true)
                   }}
-                  className="p-2 text-blue-600 hover:bg-blue-50 rounded"
+                  className="p-2.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors shadow-sm hover:shadow-md"
+                  title="Edit"
                 >
                   <Edit size={18} />
                 </button>
                 <button
                   onClick={() => handleDelete(post._id)}
-                  className="p-2 text-red-600 hover:bg-red-50 rounded"
+                  className="p-2.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors shadow-sm hover:shadow-md"
+                  title="Delete"
                 >
                   <Trash2 size={18} />
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
     </div>
@@ -204,7 +237,7 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
             <input type="text" value={formData.tags} onChange={(e) => setFormData({ ...formData, tags: e.target.value })} className="input" />
           </div>
           <div className="flex gap-4 justify-end">
-            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="button" onClick={onClose} className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all">Cancel</button>
             <LoadingButton type="submit" isLoading={isLoading}>Save</LoadingButton>
           </div>
         </form>
