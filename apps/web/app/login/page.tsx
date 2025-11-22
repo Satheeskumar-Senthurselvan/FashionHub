@@ -30,12 +30,36 @@ export default function LoginPage() {
     setIsLoading(true)
 
     try {
-      const response = await api.post('/auth/login', formData)
-      setAuth(response.data.user, response.data.token)
-      toast.success('Logged in successfully!')
-      router.push(redirect)
+      const response = await api.post('/auth/login', {
+        email: formData.email.trim(),
+        password: formData.password,
+      })
+      
+      if (response.data.token && response.data.user) {
+        const { user, token } = response.data
+        setAuth(user, token)
+        
+        // Redirect admin/staff/super_admin users to admin dashboard
+        const adminRoles = ['super_admin', 'admin', 'staff']
+        if (adminRoles.includes(user.role)) {
+          const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'
+          toast.success('Redirecting to admin dashboard...')
+          // Use window.location for external redirect to admin dashboard
+          window.location.href = adminUrl
+          return
+        }
+        
+        toast.success('Logged in successfully!')
+        router.push(redirect)
+      } else {
+        toast.error('Invalid response from server')
+      }
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Login failed')
+      console.error('Login error:', error)
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data?.error || 
+                          'Login failed. Please check your credentials.'
+      toast.error(errorMessage)
     } finally {
       setIsLoading(false)
     }

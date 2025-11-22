@@ -1,6 +1,6 @@
 const express = require('express');
 const Product = require('../models/Product');
-const { auth, admin } = require('../middleware/auth');
+const { auth, admin, staff } = require('../middleware/auth');
 const { logActivity, getClientIp, getUserAgent } = require('../utils/activityLogger');
 const { deleteImages } = require('../utils/cloudinary');
 const { cacheMiddleware, invalidateCache } = require('../utils/cache');
@@ -108,8 +108,8 @@ router.get('/slug/:slug', cacheMiddleware(600000), async (req, res) => {
   }
 });
 
-// Create product (Admin) - invalidate cache
-router.post('/', auth, admin, async (req, res) => {
+// Create product (Staff, Admin, Super Admin) - invalidate cache
+router.post('/', auth, staff, async (req, res) => {
   try {
     const product = new Product(req.body);
     await product.save();
@@ -139,7 +139,7 @@ router.post('/', auth, admin, async (req, res) => {
 });
 
 // Update product (Admin)
-router.put('/:id', auth, admin, async (req, res) => {
+router.put('/:id', auth, staff, async (req, res) => {
   try {
     const oldProduct = await Product.findById(req.params.id);
     if (!oldProduct) {
@@ -251,7 +251,7 @@ router.put('/:id', auth, admin, async (req, res) => {
 });
 
 // Delete product (Admin)
-router.delete('/:id', auth, admin, async (req, res) => {
+router.delete('/:id', auth, staff, async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
     if (!product) {

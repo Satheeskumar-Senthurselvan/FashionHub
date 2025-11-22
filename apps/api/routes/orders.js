@@ -1,13 +1,13 @@
 const express = require('express');
 const Order = require('../models/Order');
-const { auth, admin } = require('../middleware/auth');
+const { auth, admin, staff } = require('../middleware/auth');
 const mongoose = require('mongoose');
 const { logActivity, getClientIp, getUserAgent } = require('../utils/activityLogger');
 
 const router = express.Router();
 
-// Get all orders (Admin) - Must be before /:id route
-router.get('/', auth, admin, async (req, res) => {
+// Get all orders (Staff, Admin, Super Admin) - Must be before /:id route
+router.get('/', auth, staff, async (req, res) => {
   try {
     const orders = await Order.find()
       .populate('items.product')
@@ -47,9 +47,11 @@ router.get('/:id', auth, async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    // Check if user owns the order or is admin
+    // Check if user owns the order or has admin/staff access
     const userId = typeof order.user === 'object' ? order.user._id.toString() : order.user.toString();
-    if (userId !== req.user.id && req.user.role !== 'admin') {
+    const { hasAdminAccess, hasStaffAccess } = require('../middleware/auth');
+    const hasAccess = userId === req.user.id || hasAdminAccess(req.user.role) || hasStaffAccess(req.user.role);
+    if (!hasAccess) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
@@ -87,8 +89,8 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
-// Update order (Admin)
-router.put('/:id', auth, admin, async (req, res) => {
+// Update order (Staff, Admin, Super Admin)
+router.put('/:id', auth, staff, async (req, res) => {
   try {
     const oldOrder = await Order.findById(req.params.id);
     if (!oldOrder) {

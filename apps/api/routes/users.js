@@ -1,6 +1,6 @@
 const express = require('express');
 const User = require('../models/User');
-const { auth, admin } = require('../middleware/auth');
+const { auth, admin, superAdmin, hasAdminAccess } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -66,7 +66,7 @@ router.get('/wishlist', auth, async (req, res) => {
   }
 });
 
-// Get all users (Admin)
+// Get all users (Admin and Super Admin)
 router.get('/', auth, admin, async (req, res) => {
   try {
     const users = await User.find().select('-password');
@@ -76,9 +76,26 @@ router.get('/', auth, admin, async (req, res) => {
   }
 });
 
-// Update user (Admin)
+// Update user (Admin and Super Admin)
 router.put('/:id', auth, admin, async (req, res) => {
   try {
+    const targetUser = await User.findById(req.params.id);
+    if (!targetUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Super admin can update anyone, admin can only update non-admin users
+    if (req.user.role !== 'super_admin' && hasAdminAccess(targetUser.role)) {
+      return res.status(403).json({ 
+        message: 'Access denied. You cannot modify administrator accounts.' 
+      });
+    }
+
+    // Super admin can change roles, admin cannot
+    if (req.body.role && req.user.role !== 'super_admin') {
+      delete req.body.role; // Remove role from update if not super admin
+    }
+
     const user = await User.findByIdAndUpdate(
       req.params.id,
       req.body,
@@ -90,18 +107,42 @@ router.put('/:id', auth, admin, async (req, res) => {
   }
 });
 
-// Promote user to admin (Admin only - for first admin setup, you can temporarily remove auth, admin middleware)
-router.put('/:id/promote-admin', async (req, res) => {
+// Update user role (Super Admin only)
+router.put('/:id/role', auth, superAdmin, async (req, res) => {
   try {
+    const { role } = req.body;
+    const validRoles = ['customer', 'staff', 'admin', 'super_admin'];
+    
+    if (!role || !validRoles.includes(role)) {
+      return res.status(400).json({ 
+        message: `Invalid role. Must be one of: ${validRoles.join(', ')}` 
+      });
+    }
+
     const user = await User.findByIdAndUpdate(
       req.params.id,
-      { role: 'admin' },
+      { role },
       { new: true, runValidators: true }
     ).select('-password');
+    
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
-    res.json({ message: 'User promoted to admin', user });
+    
+    res.json({ message: `User role updated to ${role}`, user });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Delete user (Super Admin only)
+router.delete('/:id', auth, superAdmin, async (req, res) => {
+  try {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.json({ message: 'User deleted successfully' });
   } catch (error) {
     res.status(400).json({ message: error.message });
   }

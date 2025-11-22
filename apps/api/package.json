@@ -7,6 +7,10 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "create-admin": "node scripts/createAdmin.js",
+    "create-super-admin": "node scripts/createSuperAdmin.js",
+    "verify-admin": "node scripts/verifyAdmin.js",
+    "normalize-gmail": "node scripts/normalizeGmailEmails.js",
+    "create-test-user": "node scripts/createTestUser.js",
     "seed": "node scripts/seedData.js"
   },
   "dependencies": {

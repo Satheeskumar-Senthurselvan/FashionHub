@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useCartStore } from '@clothing-shop/utils'
 import { useAuthStore } from '@clothing-shop/utils'
-import { ShoppingCart, User, Menu, X, Search, Moon, Sun, LogOut, Settings } from 'lucide-react'
+import { ShoppingCart, User, Menu, X, Search, Moon, Sun, LogOut } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -141,18 +141,6 @@ export default function Header() {
                 >
                   <User size={20} />
                 </Link>
-                {(user?.role === 'admin' || user?.role === 'staff') && (
-                  <a
-                    href={process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm flex items-center gap-2"
-                    title="Admin Dashboard"
-                  >
-                    <Settings size={16} />
-                    Admin
-                  </a>
-                )}
                 <button
                   onClick={handleLogout}
                   className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
@@ -219,18 +207,6 @@ export default function Header() {
               >
                 Contact
               </Link>
-              {isAuth && (user?.role === 'admin' || user?.role === 'staff') && (
-                <a
-                  href={process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg flex items-center gap-2"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <Settings size={18} />
-                  Admin Dashboard
-                </a>
-              )}
             </div>
           </nav>
         )}

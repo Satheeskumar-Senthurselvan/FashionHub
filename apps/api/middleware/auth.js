@@ -95,7 +95,24 @@ const auth = async (req, res, next) => {
 };
 
 /**
+ * Helper function to check if user has admin privileges
+ * super_admin and admin both have admin privileges
+ */
+const hasAdminAccess = (role) => {
+  return role === 'super_admin' || role === 'admin';
+};
+
+/**
+ * Helper function to check if user has staff or higher privileges
+ * super_admin, admin, and staff all have staff privileges
+ */
+const hasStaffAccess = (role) => {
+  return role === 'super_admin' || role === 'admin' || role === 'staff';
+};
+
+/**
  * Admin Authorization Middleware
+ * Allows super_admin and admin roles
  */
 const admin = (req, res, next) => {
   if (!req.user) {
@@ -106,7 +123,7 @@ const admin = (req, res, next) => {
     });
   }
 
-  if (req.user.role !== 'admin') {
+  if (!hasAdminAccess(req.user.role)) {
     console.warn('[AUTH WARNING] Unauthorized admin access attempt:', {
       userId: req.user._id,
       userRole: req.user.role,
@@ -119,6 +136,72 @@ const admin = (req, res, next) => {
     return res.status(403).json({ 
       error: 'Access denied',
       message: 'This resource requires administrator privileges.',
+      requestId: req.id,
+    });
+  }
+
+  next();
+};
+
+/**
+ * Super Admin Authorization Middleware
+ * Only allows super_admin role
+ */
+const superAdmin = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ 
+      error: 'Authentication required',
+      message: 'Please login first.',
+      requestId: req.id,
+    });
+  }
+
+  if (req.user.role !== 'super_admin') {
+    console.warn('[AUTH WARNING] Unauthorized super admin access attempt:', {
+      userId: req.user._id,
+      userRole: req.user.role,
+      ip: req.ip,
+      path: req.path,
+      requestId: req.id,
+      timestamp: new Date().toISOString(),
+    });
+    
+    return res.status(403).json({ 
+      error: 'Access denied',
+      message: 'This resource requires super administrator privileges.',
+      requestId: req.id,
+    });
+  }
+
+  next();
+};
+
+/**
+ * Staff Authorization Middleware
+ * Allows super_admin, admin, and staff roles
+ */
+const staff = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ 
+      error: 'Authentication required',
+      message: 'Please login first.',
+      requestId: req.id,
+    });
+  }
+
+  if (!hasStaffAccess(req.user.role)) {
+    console.warn('[AUTH WARNING] Unauthorized staff access attempt:', {
+      userId: req.user._id,
+      userRole: req.user.role,
+      ip: req.ip,
+      path: req.path,
+      requestId: req.id,
+      timestamp: new Date().toISOString(),
+    });
+    
+    return res.status(403).json({ 
+      error: 'Access denied',
+      message: 'This resource requires staff or administrator privileges.',
       requestId: req.id,
     });
   }
@@ -191,8 +274,12 @@ const optionalAuth = async (req, res, next) => {
 
 module.exports = { 
   auth, 
-  admin, 
+  admin,
+  superAdmin,
+  staff,
   authorize,
   optionalAuth,
+  hasAdminAccess,
+  hasStaffAccess,
 };
 
