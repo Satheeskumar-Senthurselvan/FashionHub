@@ -171,6 +171,7 @@ export default function ImageUpload({
                   src={img.url}
                   alt={img.alt || `Image ${index + 1}`}
                   fill
+                  sizes="128px"
                   className="object-cover"
                 />
                 <button

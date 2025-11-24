@@ -146,6 +146,7 @@ export default function BlogPostPage() {
                   src={post.featuredImage}
                   alt={post.title}
                   fill
+                  sizes="(max-width: 768px) 100vw, 1200px"
                   className="object-cover"
                 />
               </div>

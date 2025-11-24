@@ -123,6 +123,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                           src={product.images?.[0]?.url || '/placeholder.jpg'}
                           alt={product.name}
                           fill
+                          sizes="64px"
                           className="object-cover"
                         />
                       </div>
