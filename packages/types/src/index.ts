@@ -17,26 +17,48 @@ export interface User {
   createdAt: Date
 }
 
+export interface ProductImage {
+  url: string
+  alt?: string
+  public_id?: string
+}
+
+export interface ProductVariant {
+  size?: string
+  color?: string
+  stock?: number
+  sku?: string
+}
+
+export interface ProductDiscount {
+  percentage: number
+  isActive: boolean
+  startDate?: Date
+  endDate?: Date
+}
+
 export interface Product {
   _id: string
   name: string
   slug: string
   description: string
+  shortDescription?: string
   price: number
+  compareAtPrice?: number
   category: string | Category
-  images: string[]
-  variants?: {
-    size?: string
-    color?: string
-    stock?: number
-  }[]
+  images: ProductImage[] | string[]
+  variants?: ProductVariant[]
   tags?: string[]
   featured?: boolean
   bestSeller?: boolean
   newArrival?: boolean
   status?: 'active' | 'inactive' | 'draft'
-  createdAt: Date
-  updatedAt: Date
+  discount?: ProductDiscount
+  isArchived?: boolean
+  archivedAt?: Date | null
+  archivedBy?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
 }
 
 export interface Category {

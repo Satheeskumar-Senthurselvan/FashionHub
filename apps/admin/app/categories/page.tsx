@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
-import { Plus, Edit, Trash2, FolderTree, X } from 'lucide-react'
+import { Plus, Edit, Archive, RotateCcw, FolderTree, X, Filter } from 'lucide-react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { LoadingButton, LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
@@ -17,6 +17,8 @@ export default function AdminCategoriesPage() {
   const [showForm, setShowForm] = useState(false)
   const [editingCategory, setEditingCategory] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [includeArchived, setIncludeArchived] = useState(false)
+  const [actionLoading, setActionLoading] = useState<string | null>(null)
 
   useEffect(() => {
     if (!isAuthenticated() || !isAdmin()) {
@@ -29,7 +31,7 @@ export default function AdminCategoriesPage() {
   const fetchCategories = async () => {
     setLoading(true)
     try {
-      const response = await api.get('/categories')
+      const response = await api.get(`/categories?includeArchived=${includeArchived}`)
       setCategories(response.data || [])
     } catch (error) {
       console.error('Error fetching categories:', error)
@@ -38,15 +40,28 @@ export default function AdminCategoriesPage() {
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this category?')) return
-    
-    try {
-      await api.delete(`/categories/${id}`)
-      toast.success('Category deleted')
+  useEffect(() => {
+    if (isAuthenticated() && isAdmin()) {
       fetchCategories()
-    } catch (error) {
-      toast.error('Failed to delete category')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [includeArchived])
+
+  const handleArchive = async (id: string, isArchived: boolean) => {
+    if (!confirm(`Are you sure you want to ${isArchived ? 'unarchive' : 'archive'} this category?`)) {
+      return
+    }
+
+    setActionLoading(id)
+    try {
+      const endpoint = isArchived ? `/categories/${id}/unarchive` : `/categories/${id}/archive`
+      await api.post(endpoint)
+      toast.success(`Category ${isArchived ? 'unarchived' : 'archived'} successfully`)
+      fetchCategories()
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || `Failed to ${isArchived ? 'unarchive' : 'archive'} category`)
+    } finally {
+      setActionLoading(null)
     }
   }
 
@@ -74,16 +89,29 @@ export default function AdminCategoriesPage() {
             <p className="text-gray-600 dark:text-gray-400">Organize your products into categories</p>
           </div>
         </div>
-        <button
-          onClick={() => {
-            setEditingCategory(null)
-            setShowForm(true)
-          }}
-          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
-        >
-          <Plus size={20} />
-          Add Category
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIncludeArchived(!includeArchived)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all ${
+              includeArchived
+                ? 'bg-primary-600 text-white hover:bg-primary-700'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+            }`}
+          >
+            <Filter size={18} />
+            {includeArchived ? 'Show Active Categories' : 'Show Archived Categories'}
+          </button>
+          <button
+            onClick={() => {
+              setEditingCategory(null)
+              setShowForm(true)
+            }}
+            className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
+          >
+            <Plus size={20} />
+            Add Category
+          </button>
+        </div>
       </div>
 
       {showForm && (
@@ -109,7 +137,15 @@ export default function AdminCategoriesPage() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-xl transition-all"
           >
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{category.name}</h3>
+            <div className="flex items-center gap-2 mb-2">
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white">{category.name}</h3>
+              {category.isArchived && (
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400">
+                  <Archive size={10} />
+                  ARCHIVED
+                </span>
+              )}
+            </div>
             {category.description && (
               <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">{category.description}</p>
             )}
@@ -119,17 +155,39 @@ export default function AdminCategoriesPage() {
                   setEditingCategory(category)
                   setShowForm(true)
                 }}
-                className="flex-1 px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all flex items-center justify-center gap-2"
+                disabled={category.isArchived}
+                className={`flex-1 px-4 py-2 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${
+                  category.isArchived
+                    ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'
+                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                }`}
+                title={category.isArchived ? 'Cannot edit archived category. Unarchive it first.' : 'Edit category'}
               >
                 <Edit size={18} />
                 Edit
               </button>
               <button
-                onClick={() => handleDelete(category._id)}
-                className="flex-1 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white px-4 py-2 rounded-xl flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all font-semibold"
+                onClick={() => handleArchive(category._id, category.isArchived)}
+                disabled={actionLoading === category._id}
+                className={`flex-1 px-4 py-2 rounded-lg flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
+                  category.isArchived
+                    ? 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white'
+                    : 'bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-800 text-white'
+                }`}
               >
-                <Trash2 size={18} />
-                Delete
+                {actionLoading === category._id ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : category.isArchived ? (
+                  <>
+                    <RotateCcw size={18} />
+                    Unarchive
+                  </>
+                ) : (
+                  <>
+                    <Archive size={18} />
+                    Archive
+                  </>
+                )}
               </button>
             </div>
           </motion.div>
@@ -140,6 +198,8 @@ export default function AdminCategoriesPage() {
 }
 
 function CategoryForm({ category, onClose, onSuccess }: any) {
+  const isArchived = category?.isArchived === true
+  
   const [formData, setFormData] = useState({
     name: category?.name || '',
     slug: category?.slug || '',
@@ -152,6 +212,13 @@ function CategoryForm({ category, onClose, onSuccess }: any) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Prevent submission if archived
+    if (isArchived) {
+      toast.error('Cannot update archived category. Please unarchive it first.')
+      return
+    }
+    
     setIsLoading(true)
 
     try {
@@ -194,6 +261,20 @@ function CategoryForm({ category, onClose, onSuccess }: any) {
               <X className="w-5 h-5 text-gray-500" />
             </button>
           </div>
+          
+          {isArchived && (
+            <div className="mb-6 p-4 bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-200 dark:border-orange-800 rounded-xl">
+              <div className="flex items-start gap-3">
+                <Archive className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-orange-900 dark:text-orange-300 mb-1">Archived Category</p>
+                  <p className="text-sm text-orange-700 dark:text-orange-400">
+                    This category is archived and cannot be edited. Please unarchive it first to make changes.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
@@ -289,7 +370,10 @@ function CategoryForm({ category, onClose, onSuccess }: any) {
               <LoadingButton 
                 type="submit" 
                 isLoading={isLoading}
-                className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                disabled={isArchived}
+                className={`px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 ${
+                  isArchived ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
               >
                 Save Category
               </LoadingButton>

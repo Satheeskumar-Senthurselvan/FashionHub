@@ -42,6 +42,13 @@ router.get('/', cacheMiddleware(300000), optionalAuth, async (req, res) => {
     } else if (req.query.status && req.query.status !== 'all') {
       query.status = req.query.status;
     }
+    
+    // Filter archived products - public users never see archived, staff can filter
+    if (hasStaffAccess && req.query.includeArchived === 'true') {
+      query.isArchived = true;
+    } else {
+      query.isArchived = { $ne: true };
+    }
 
     if (category) query.category = category;
     if (featured === 'true') query.featured = true;
@@ -62,7 +69,7 @@ router.get('/', cacheMiddleware(300000), optionalAuth, async (req, res) => {
     // Use lean() for better performance (returns plain JS objects)
     // Use select() to only fetch needed fields (including discount and variants)
     const products = await Product.find(query)
-      .select('name slug description shortDescription price compareAtPrice images category featured bestSeller newArrival status createdAt discount variants stock')
+      .select('name slug description shortDescription price compareAtPrice images category featured bestSeller newArrival status createdAt discount variants stock isArchived archivedAt archivedBy')
       .populate('category', 'name slug')
       .sort(sortOptions)
       .limit(Number(limit))
@@ -109,7 +116,7 @@ router.get('/:id', async (req, res) => {
 router.get('/slug/:slug', cacheMiddleware(600000), async (req, res) => {
   try {
     // Use lean() and select() for better performance
-    const product = await Product.findOne({ slug: req.params.slug, status: 'active' })
+    const product = await Product.findOne({ slug: req.params.slug, status: 'active', isArchived: { $ne: true } })
       .select('-__v') // Exclude version key
       .populate('category', 'name slug')
       .lean()
@@ -210,6 +217,11 @@ router.put('/:id', auth, staff, async (req, res) => {
     const oldProduct = await Product.findById(req.params.id);
     if (!oldProduct) {
       return res.status(404).json({ message: 'Product not found' });
+    }
+    
+    // Prevent updating archived products
+    if (oldProduct.isArchived) {
+      return res.status(400).json({ message: 'Cannot update archived product. Please unarchive it first.' });
     }
 
     // Helper function to extract public_id from image object or URL
@@ -354,6 +366,88 @@ router.put('/:id', auth, staff, async (req, res) => {
     }
     
     res.json(product);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Archive product (Admin) - Soft delete
+router.post('/:id/archive', auth, staff, async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+    
+    product.isArchived = true;
+    product.archivedAt = new Date();
+    product.archivedBy = req.user.id;
+    // Also set status to inactive when archiving
+    product.status = 'inactive';
+    await product.save();
+    
+    // Log activity
+    await logActivity({
+      userId: req.user.id,
+      action: 'product.archived',
+      entityType: 'product',
+      entityId: product._id.toString(),
+      description: `${req.user.name} archived product "${product.name}"`,
+      metadata: { productId: product._id, productName: product.name },
+      ipAddress: getClientIp(req),
+      userAgent: getUserAgent(req),
+    });
+    
+    // Invalidate all product-related caches
+    invalidateCache('/api/products');
+    invalidateCache('products');
+    if (product.slug) {
+      invalidateCache(`/api/products/slug/${product.slug}`);
+      invalidateCache(`products/slug/${product.slug}`);
+    }
+    
+    res.json({ message: 'Product archived successfully', product });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Unarchive product (Admin)
+router.post('/:id/unarchive', auth, staff, async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+    
+    product.isArchived = false;
+    product.archivedAt = null;
+    product.archivedBy = null;
+    // Set status to active when unarchiving (industry standard: unarchived products should be active)
+    product.status = 'active';
+    await product.save();
+    
+    // Log activity
+    await logActivity({
+      userId: req.user.id,
+      action: 'product.unarchived',
+      entityType: 'product',
+      entityId: product._id.toString(),
+      description: `${req.user.name} unarchived product "${product.name}"`,
+      metadata: { productId: product._id, productName: product.name },
+      ipAddress: getClientIp(req),
+      userAgent: getUserAgent(req),
+    });
+    
+    // Invalidate all product-related caches
+    invalidateCache('/api/products');
+    invalidateCache('products');
+    if (product.slug) {
+      invalidateCache(`/api/products/slug/${product.slug}`);
+      invalidateCache(`products/slug/${product.slug}`);
+    }
+    
+    res.json({ message: 'Product unarchived successfully', product });
   } catch (error) {
     res.status(400).json({ message: error.message });
   }

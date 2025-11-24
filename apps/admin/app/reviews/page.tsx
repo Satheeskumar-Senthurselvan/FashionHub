@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
-import { Check, X, Star, Plus, XCircle } from 'lucide-react'
+import { Check, X, Star, Plus, XCircle, Archive, RotateCcw, Filter } from 'lucide-react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
@@ -17,6 +17,8 @@ export default function AdminReviewsPage() {
   const [loading, setLoading] = useState(true)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [showAddModal, setShowAddModal] = useState(false)
+  const [includeArchived, setIncludeArchived] = useState(false)
+  const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [products, setProducts] = useState<any[]>([])
   const [users, setUsers] = useState<any[]>([])
   const [newReview, setNewReview] = useState({
@@ -60,12 +62,37 @@ export default function AdminReviewsPage() {
   const fetchReviews = async () => {
     setLoading(true)
     try {
-      const response = await api.get('/reviews')
+      const response = await api.get(`/reviews?includeArchived=${includeArchived}`)
       setReviews(response.data || [])
     } catch (error) {
       console.error('Error fetching reviews:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (isAuthenticated() && isAdmin()) {
+      fetchReviews()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [includeArchived])
+
+  const handleArchive = async (reviewId: string, isArchived: boolean) => {
+    if (!confirm(`Are you sure you want to ${isArchived ? 'unarchive' : 'archive'} this review?`)) {
+      return
+    }
+
+    setActionLoading(reviewId)
+    try {
+      const endpoint = isArchived ? `/reviews/${reviewId}/unarchive` : `/reviews/${reviewId}/archive`
+      await api.post(endpoint)
+      toast.success(`Review ${isArchived ? 'unarchived' : 'archived'} successfully`)
+      fetchReviews()
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || `Failed to ${isArchived ? 'unarchive' : 'archive'} review`)
+    } finally {
+      setActionLoading(null)
     }
   }
 
@@ -138,13 +165,26 @@ export default function AdminReviewsPage() {
             <p className="text-gray-600 dark:text-gray-400">Moderate and manage product reviews</p>
           </div>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-        >
-          <Plus size={20} />
-          Add Review
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIncludeArchived(!includeArchived)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all ${
+              includeArchived
+                ? 'bg-primary-600 text-white hover:bg-primary-700'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+            }`}
+          >
+            <Filter size={18} />
+            {includeArchived ? 'Show Active Reviews' : 'Show Archived Reviews'}
+          </button>
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+          >
+            <Plus size={20} />
+            Add Review
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
@@ -203,6 +243,12 @@ export default function AdminReviewsPage() {
                       <span key={i} className={i < review.rating ? 'text-yellow-400' : 'text-gray-300'}>★</span>
                     ))}
                   </div>
+                  {review.isArchived && (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400">
+                      <Archive size={10} />
+                      ARCHIVED
+                    </span>
+                  )}
                 </div>
                 {review.title && <h3 className="font-semibold mb-2">{review.title}</h3>}
                 <p className="text-gray-600 dark:text-gray-400 mb-2">{review.comment}</p>
@@ -217,7 +263,7 @@ export default function AdminReviewsPage() {
                 </span>
               </div>
               <div className="flex gap-2">
-                {review.status !== 'approved' && (
+                {!review.isArchived && review.status !== 'approved' && (
                   <button
                     onClick={() => updateReviewStatus(review._id, 'approved')}
                     disabled={updatingId === review._id}
@@ -231,7 +277,7 @@ export default function AdminReviewsPage() {
                     )}
                   </button>
                 )}
-                {review.status !== 'rejected' && (
+                {!review.isArchived && review.status !== 'rejected' && (
                   <button
                     onClick={() => updateReviewStatus(review._id, 'rejected')}
                     disabled={updatingId === review._id}
@@ -245,6 +291,24 @@ export default function AdminReviewsPage() {
                     )}
                   </button>
                 )}
+                <button
+                  onClick={() => handleArchive(review._id, review.isArchived)}
+                  disabled={actionLoading === review._id}
+                  className={`p-2.5 rounded-lg transition-colors shadow-sm hover:shadow-md disabled:opacity-50 ${
+                    review.isArchived
+                      ? 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'
+                      : 'text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                  }`}
+                  title={review.isArchived ? 'Unarchive' : 'Archive'}
+                >
+                  {actionLoading === review._id ? (
+                    <LoadingSpinner size="sm" />
+                  ) : review.isArchived ? (
+                    <RotateCcw size={18} />
+                  ) : (
+                    <Archive size={18} />
+                  )}
+                </button>
               </div>
             </div>
           </motion.div>

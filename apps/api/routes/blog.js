@@ -8,9 +8,16 @@ const router = express.Router();
 // Get all blog posts
 router.get('/', async (req, res) => {
   try {
-    const { page = 1, limit = 10, category, status = 'published' } = req.query;
+    const { page = 1, limit = 10, category, status = 'published', includeArchived = 'false' } = req.query;
     const query = { status };
     if (category) query.category = category;
+    
+    // Filter archived posts based on includeArchived parameter
+    if (includeArchived === 'true') {
+      query.isArchived = true;
+    } else {
+      query.isArchived = { $ne: true };
+    }
 
     const posts = await Blog.find(query)
       .populate('author', 'name')
@@ -35,7 +42,7 @@ router.get('/', async (req, res) => {
 // Get single blog post
 router.get('/:id', async (req, res) => {
   try {
-    const post = await Blog.findById(req.params.id)
+    const post = await Blog.findOne({ _id: req.params.id, isArchived: { $ne: true } })
       .populate('author', 'name');
     
     if (!post) {
@@ -55,7 +62,7 @@ router.get('/:id', async (req, res) => {
 // Get by slug
 router.get('/slug/:slug', async (req, res) => {
   try {
-    const post = await Blog.findOne({ slug: req.params.slug })
+    const post = await Blog.findOne({ slug: req.params.slug, isArchived: { $ne: true } })
       .populate('author', 'name');
     
     if (!post) {
@@ -92,6 +99,11 @@ router.put('/:id', auth, admin, async (req, res) => {
     if (!oldPost) {
       return res.status(404).json({ message: 'Post not found' });
     }
+    
+    // Prevent updating archived posts
+    if (oldPost.isArchived) {
+      return res.status(400).json({ message: 'Cannot update archived post. Please unarchive it first.' });
+    }
 
     // Check if featured image changed and delete old one from Cloudinary
     if (oldPost.featuredImage && req.body.featuredImage !== oldPost.featuredImage) {
@@ -123,7 +135,45 @@ router.put('/:id', auth, admin, async (req, res) => {
   }
 });
 
-// Delete blog post (Admin)
+// Archive blog post (Admin) - Soft delete
+router.post('/:id/archive', auth, admin, async (req, res) => {
+  try {
+    const post = await Blog.findById(req.params.id);
+    if (!post) {
+      return res.status(404).json({ message: 'Post not found' });
+    }
+    
+    post.isArchived = true;
+    post.archivedAt = new Date();
+    post.archivedBy = req.user.id;
+    await post.save();
+    
+    res.json({ message: 'Post archived successfully', post });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Unarchive blog post (Admin)
+router.post('/:id/unarchive', auth, admin, async (req, res) => {
+  try {
+    const post = await Blog.findById(req.params.id);
+    if (!post) {
+      return res.status(404).json({ message: 'Post not found' });
+    }
+    
+    post.isArchived = false;
+    post.archivedAt = null;
+    post.archivedBy = null;
+    await post.save();
+    
+    res.json({ message: 'Post unarchived successfully', post });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Delete blog post (Admin) - Keep for backward compatibility, but prefer archive
 router.delete('/:id', auth, admin, async (req, res) => {
   try {
     const post = await Blog.findById(req.params.id);

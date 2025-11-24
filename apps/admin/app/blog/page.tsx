@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
-import { Plus, Edit, Trash2, FileText, X } from 'lucide-react'
+import { Plus, Edit, Archive, RotateCcw, FileText, X, Filter } from 'lucide-react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { LoadingButton, LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
@@ -17,6 +17,8 @@ export default function AdminBlogPage() {
   const [showForm, setShowForm] = useState(false)
   const [editingPost, setEditingPost] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [includeArchived, setIncludeArchived] = useState(false)
+  const [actionLoading, setActionLoading] = useState<string | null>(null)
 
   useEffect(() => {
     if (!isAuthenticated() || !isAdmin()) {
@@ -29,7 +31,7 @@ export default function AdminBlogPage() {
   const fetchPosts = async () => {
     setLoading(true)
     try {
-      const response = await api.get('/blog')
+      const response = await api.get(`/blog?includeArchived=${includeArchived}`)
       setPosts(response.data.posts || [])
     } catch (error) {
       console.error('Error fetching posts:', error)
@@ -38,15 +40,28 @@ export default function AdminBlogPage() {
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this post?')) return
-    
-    try {
-      await api.delete(`/blog/${id}`)
-      toast.success('Post deleted')
+  useEffect(() => {
+    if (isAuthenticated() && isAdmin()) {
       fetchPosts()
-    } catch (error) {
-      toast.error('Failed to delete post')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [includeArchived])
+
+  const handleArchive = async (id: string, isArchived: boolean) => {
+    if (!confirm(`Are you sure you want to ${isArchived ? 'unarchive' : 'archive'} this post?`)) {
+      return
+    }
+
+    setActionLoading(id)
+    try {
+      const endpoint = isArchived ? `/blog/${id}/unarchive` : `/blog/${id}/archive`
+      await api.post(endpoint)
+      toast.success(`Post ${isArchived ? 'unarchived' : 'archived'} successfully`)
+      fetchPosts()
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || `Failed to ${isArchived ? 'unarchive' : 'archive'} post`)
+    } finally {
+      setActionLoading(null)
     }
   }
 
@@ -74,16 +89,29 @@ export default function AdminBlogPage() {
             <p className="text-gray-600 dark:text-gray-400">Create and manage blog posts</p>
           </div>
         </div>
-        <button
-          onClick={() => {
-            setEditingPost(null)
-            setShowForm(true)
-          }}
-          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
-        >
-          <Plus size={20} />
-          Add Post
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIncludeArchived(!includeArchived)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all ${
+              includeArchived
+                ? 'bg-primary-600 text-white hover:bg-primary-700'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+            }`}
+          >
+            <Filter size={18} />
+            {includeArchived ? 'Show Active Posts' : 'Show Archived Posts'}
+          </button>
+          <button
+            onClick={() => {
+              setEditingPost(null)
+              setShowForm(true)
+            }}
+            className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
+          >
+            <Plus size={20} />
+            Add Post
+          </button>
+        </div>
       </div>
 
       {showForm && (
@@ -112,7 +140,15 @@ export default function AdminBlogPage() {
           >
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{post.title}</h3>
+                <div className="flex items-center gap-2 mb-2">
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">{post.title}</h3>
+                  {post.isArchived && (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400">
+                      <Archive size={10} />
+                      ARCHIVED
+                    </span>
+                  )}
+                </div>
                 <p className="text-gray-600 dark:text-gray-400 mb-2">{post.excerpt || post.content?.substring(0, 150)}</p>
                 <div className="flex gap-4 text-sm text-gray-500">
                   <span>Status: {post.status}</span>
@@ -126,17 +162,33 @@ export default function AdminBlogPage() {
                     setEditingPost(post)
                     setShowForm(true)
                   }}
-                  className="p-2.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors shadow-sm hover:shadow-md"
-                  title="Edit"
+                  disabled={post.isArchived}
+                  className={`p-2.5 rounded-lg transition-colors shadow-sm hover:shadow-md ${
+                    post.isArchived
+                      ? 'text-gray-400 cursor-not-allowed bg-gray-100 dark:bg-gray-800'
+                      : 'text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20'
+                  }`}
+                  title={post.isArchived ? 'Cannot edit archived post. Unarchive it first.' : 'Edit'}
                 >
                   <Edit size={18} />
                 </button>
                 <button
-                  onClick={() => handleDelete(post._id)}
-                  className="p-2.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors shadow-sm hover:shadow-md"
-                  title="Delete"
+                  onClick={() => handleArchive(post._id, post.isArchived)}
+                  disabled={actionLoading === post._id}
+                  className={`p-2.5 rounded-lg transition-colors shadow-sm hover:shadow-md disabled:opacity-50 ${
+                    post.isArchived
+                      ? 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'
+                      : 'text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                  }`}
+                  title={post.isArchived ? 'Unarchive' : 'Archive'}
                 >
-                  <Trash2 size={18} />
+                  {actionLoading === post._id ? (
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  ) : post.isArchived ? (
+                    <RotateCcw size={18} />
+                  ) : (
+                    <Archive size={18} />
+                  )}
                 </button>
               </div>
             </div>
@@ -148,6 +200,8 @@ export default function AdminBlogPage() {
 }
 
 function BlogPostForm({ post, onClose, onSuccess }: any) {
+  const isArchived = post?.isArchived === true
+  
   const [formData, setFormData] = useState({
     title: post?.title || '',
     slug: post?.slug || '',
@@ -162,6 +216,13 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Prevent submission if archived
+    if (isArchived) {
+      toast.error('Cannot update archived post. Please unarchive it first.')
+      return
+    }
+    
     setIsLoading(true)
 
     try {
@@ -210,6 +271,20 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
               <X className="w-5 h-5 text-gray-500" />
             </button>
           </div>
+          
+          {isArchived && (
+            <div className="mb-6 p-4 bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-200 dark:border-orange-800 rounded-xl">
+              <div className="flex items-start gap-3">
+                <Archive className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-orange-900 dark:text-orange-300 mb-1">Archived Post</p>
+                  <p className="text-sm text-orange-700 dark:text-orange-400">
+                    This post is archived and cannot be edited. Please unarchive it first to make changes.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-2 gap-6">
@@ -334,7 +409,10 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
               <LoadingButton
                 type="submit"
                 isLoading={isLoading}
-                className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                disabled={isArchived}
+                className={`px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 ${
+                  isArchived ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
               >
                 Save Post
               </LoadingButton>

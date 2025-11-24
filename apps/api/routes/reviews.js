@@ -11,6 +11,7 @@ router.get('/product/:productId', async (req, res) => {
     const reviews = await Review.find({
       product: req.params.productId,
       status: 'approved',
+      isArchived: { $ne: true },
     })
       .populate('user', 'name')
       .sort('-createdAt')
@@ -73,6 +74,7 @@ router.get('/testimonials', async (req, res) => {
     const reviews = await Review.find({
       status: 'approved',
       rating: { $gte: 4 }, // Only show 4+ star reviews
+      isArchived: { $ne: true },
     })
       .populate('user', 'name email role')
       .populate('product', 'name images')
@@ -94,7 +96,9 @@ router.get('/testimonials', async (req, res) => {
 // Get all reviews (Admin)
 router.get('/', auth, admin, async (req, res) => {
   try {
-    const reviews = await Review.find()
+    const { includeArchived = 'false' } = req.query;
+    const query = includeArchived === 'true' ? { isArchived: true } : { isArchived: { $ne: true } };
+    const reviews = await Review.find(query)
       .populate('product', 'name')
       .populate('user', 'name email')
       .sort('-createdAt');
@@ -107,14 +111,23 @@ router.get('/', auth, admin, async (req, res) => {
 // Update review status (Admin)
 router.put('/:id', auth, admin, async (req, res) => {
   try {
-    const review = await Review.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true }
-    );
+    const review = await Review.findById(req.params.id);
     if (!review) {
       return res.status(404).json({ message: 'Review not found' });
     }
+    
+    // Prevent updating archived reviews
+    if (review.isArchived) {
+      return res.status(400).json({ message: 'Cannot update archived review. Please unarchive it first.' });
+    }
+    
+    Object.keys(req.body).forEach((key) => {
+      if (key !== '_id' && key !== 'createdAt' && key !== 'isArchived' && key !== 'archivedAt' && key !== 'archivedBy') {
+        review[key] = req.body[key];
+      }
+    });
+    
+    await review.save();
     res.json(review);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -169,7 +182,45 @@ router.post('/admin', auth, admin, async (req, res) => {
   }
 });
 
-// Delete review (Admin)
+// Archive review (Admin) - Soft delete
+router.post('/:id/archive', auth, admin, async (req, res) => {
+  try {
+    const review = await Review.findById(req.params.id);
+    if (!review) {
+      return res.status(404).json({ message: 'Review not found' });
+    }
+    
+    review.isArchived = true;
+    review.archivedAt = new Date();
+    review.archivedBy = req.user.id;
+    await review.save();
+    
+    res.json({ message: 'Review archived successfully', review });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Unarchive review (Admin)
+router.post('/:id/unarchive', auth, admin, async (req, res) => {
+  try {
+    const review = await Review.findById(req.params.id);
+    if (!review) {
+      return res.status(404).json({ message: 'Review not found' });
+    }
+    
+    review.isArchived = false;
+    review.archivedAt = null;
+    review.archivedBy = null;
+    await review.save();
+    
+    res.json({ message: 'Review unarchived successfully', review });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Delete review (Admin) - Keep for backward compatibility, but prefer archive
 router.delete('/:id', auth, admin, async (req, res) => {
   try {
     const review = await Review.findByIdAndDelete(req.params.id);

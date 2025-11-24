@@ -219,7 +219,13 @@ export default function AdminPromotionsPage() {
                     setEditingPromotion(promotion)
                     setShowForm(true)
                   }}
-                  className="flex-1 px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all flex items-center justify-center gap-2"
+                  disabled={promotion.isArchived}
+                  className={`flex-1 px-4 py-2 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${
+                    promotion.isArchived
+                      ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'
+                      : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                  }`}
+                  title={promotion.isArchived ? 'Cannot edit archived promotion. Unarchive it first.' : 'Edit promotion'}
                 >
                   <Edit size={16} />
                   Edit
@@ -263,6 +269,8 @@ export default function AdminPromotionsPage() {
 }
 
 function PromotionForm({ promotion, onClose, onSuccess }: any) {
+  // Prevent editing if promotion is archived
+  const isArchived = promotion?.isArchived === true
   // Helper function to format date for input field (handles timezone correctly)
   const formatDateForInput = (date: string | Date | undefined) => {
     if (!date) return ''
@@ -374,6 +382,13 @@ function PromotionForm({ promotion, onClose, onSuccess }: any) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Prevent submission if archived
+    if (isArchived) {
+      toast.error('Cannot update archived promotion. Please unarchive it first.')
+      return
+    }
+    
     setIsLoading(true)
 
     try {
@@ -554,6 +569,20 @@ function PromotionForm({ promotion, onClose, onSuccess }: any) {
               <X className="w-5 h-5 text-gray-500" />
             </button>
           </div>
+
+          {isArchived && (
+            <div className="mb-6 p-4 bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-200 dark:border-orange-800 rounded-xl">
+              <div className="flex items-start gap-3">
+                <Archive className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-orange-900 dark:text-orange-300 mb-1">Archived Promotion</p>
+                  <p className="text-sm text-orange-700 dark:text-orange-400">
+                    This promotion is archived and cannot be edited. Please unarchive it first to make changes.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-2 gap-6">
@@ -1110,7 +1139,10 @@ function PromotionForm({ promotion, onClose, onSuccess }: any) {
               <LoadingButton
                 type="submit"
                 isLoading={isLoading}
-                className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                disabled={isArchived}
+                className={`px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 ${
+                  isArchived ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
               >
                 {promotion ? 'Update Promotion' : 'Create Promotion'}
               </LoadingButton>
