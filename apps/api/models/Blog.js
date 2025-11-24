@@ -33,6 +33,19 @@ const blogSchema = new mongoose.Schema({
     default: 0,
   },
   publishedAt: Date,
+  isArchived: {
+    type: Boolean,
+    default: false,
+  },
+  archivedAt: {
+    type: Date,
+    default: null,
+  },
+  archivedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -42,6 +55,9 @@ const blogSchema = new mongoose.Schema({
     default: Date.now,
   },
 });
+
+blogSchema.index({ isArchived: 1 });
+blogSchema.index({ status: 1, isArchived: 1 });
 
 module.exports = mongoose.model('Blog', blogSchema);
 

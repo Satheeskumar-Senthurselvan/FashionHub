@@ -80,6 +80,19 @@ const productSchema = new mongoose.Schema({
     description: String,
     keywords: [String],
   },
+  isArchived: {
+    type: Boolean,
+    default: false,
+  },
+  archivedAt: {
+    type: Date,
+    default: null,
+  },
+  archivedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -107,6 +120,8 @@ productSchema.index({ status: 1, createdAt: -1 }); // Active products by date
 // Compound indexes for common query patterns
 productSchema.index({ category: 1, status: 1, price: 1 }); // Category + status + price
 productSchema.index({ status: 1, featured: 1, createdAt: -1 }); // Featured by date
+productSchema.index({ isArchived: 1 }); // Archive status
+productSchema.index({ status: 1, isArchived: 1 }); // Status + archive for filtering
 
 module.exports = mongoose.model('Product', productSchema);
 
