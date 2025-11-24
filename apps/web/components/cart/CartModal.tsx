@@ -110,6 +110,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                           src={item.product.images[0]?.url || '/placeholder.jpg'}
                           alt={item.product.name}
                           fill
+                          sizes="96px"
                           className="object-cover"
                         />
                       </Link>

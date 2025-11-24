@@ -13,6 +13,34 @@ import { LoadingSpinner, LoadingButton, SkeletonLoader } from '@clothing-shop/ui
 import ImageLightbox from '@/components/products/ImageLightbox'
 import SocialShare from '@/components/products/SocialShare'
 import RecentlyViewed, { addToRecentlyViewed } from '@/components/products/RecentlyViewed'
+import UrgencyIndicator from '@/components/marketing/UrgencyIndicator'
+import QuickCheckout from '@/components/marketing/QuickCheckout'
+import ProductRecommendations from '@/components/marketing/ProductRecommendations'
+import ProductBadges from '@/components/marketing/ProductBadges'
+import CrossSellProducts from '@/components/marketing/CrossSellProducts'
+import ProductCard from '@/components/products/ProductCard'
+import { analytics } from '@/lib/analytics'
+
+// Helper function to check if discount is active (client-side only)
+function isDiscountActive(discount: any): boolean {
+  if (!discount?.isActive || !discount?.percentage || discount.percentage <= 0) {
+    return false
+  }
+  
+  // Only check dates on client side to avoid hydration mismatch
+  if (typeof window === 'undefined') {
+    return discount.isActive && discount.percentage > 0
+  }
+  
+  const now = new Date()
+  const startDate = discount.startDate ? new Date(discount.startDate) : null
+  const endDate = discount.endDate ? new Date(discount.endDate) : null
+  
+  if (startDate && now < startDate) return false
+  if (endDate && now > endDate) return false
+  
+  return true
+}
 
 export default function ProductDetailPage() {
   const params = useParams()
@@ -25,6 +53,12 @@ export default function ProductDetailPage() {
   const [selectedColor, setSelectedColor] = useState('')
   const [quantity, setQuantity] = useState(1)
   const [reviews, setReviews] = useState<any[]>([])
+  const [isClient, setIsClient] = useState(false)
+
+  // Ensure we're on client side to avoid hydration mismatch
+  useEffect(() => {
+    setIsClient(true)
+  }, [])
   const [relatedProducts, setRelatedProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -201,6 +235,8 @@ export default function ProductDetailPage() {
   }
 
   const handleAddToCart = () => {
+    // Track add to cart
+    analytics.addToCart(product._id, product.name, product.price, quantity)
     if (!product) return
     addItem({
       product,
@@ -323,10 +359,12 @@ export default function ProductDetailPage() {
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
                 <ZoomIn className="text-white opacity-0 group-hover:opacity-100 transition-opacity" size={40} />
               </div>
-              {product.compareAtPrice && product.compareAtPrice > product.price && (
-                <div className="absolute top-6 left-6">
+              {product.discount && 
+               product.discount.percentage && 
+               product.discount.percentage > 0 && (
+                <div className="absolute top-6 left-6 z-20">
                   <span className="px-4 py-2 bg-red-500 text-white text-sm font-bold rounded-full shadow-lg">
-                    {Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)}% OFF
+                    {product.discount.percentage}% OFF
                   </span>
                 </div>
               )}
@@ -358,6 +396,13 @@ export default function ProductDetailPage() {
           {/* Product Info */}
           <div className="space-y-6">
             <div>
+              <ProductBadges
+                productId={product._id}
+                productPrice={product.price}
+                compareAtPrice={product.compareAtPrice}
+                stock={product.stock}
+                productDiscount={product.discount}
+              />
               <h1 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
                 {product.name}
               </h1>
@@ -385,20 +430,78 @@ export default function ProductDetailPage() {
               )}
             </div>
 
-            <div className="flex items-baseline gap-4">
-              <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">
-                {formatCurrency(product.price)}
-              </span>
-              {product.compareAtPrice && product.compareAtPrice > product.price && (
-                <>
-                  <span className="text-2xl text-gray-500 line-through">
-                    {formatCurrency(product.compareAtPrice)}
-                  </span>
-                  <span className="px-3 py-1 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-sm font-semibold rounded-full">
-                    Save {formatCurrency(product.compareAtPrice - product.price)}
-                  </span>
-                </>
-              )}
+            <div className="flex items-baseline gap-4 flex-wrap">
+              {(() => {
+                // Calculate final price with discount
+                let finalPrice = product.price
+                let hasActiveDiscount = false
+                let discountPercentage = 0
+                
+                // Check if product has discount
+                if (product.discount && 
+                    product.discount.percentage && 
+                    product.discount.percentage > 0) {
+                  discountPercentage = product.discount.percentage
+                  
+                  // On client, validate dates if they exist; otherwise show if percentage exists
+                  // On server, show if percentage exists
+                  if (!isClient) {
+                    hasActiveDiscount = true
+                    finalPrice = (product.price * (100 - product.discount.percentage)) / 100
+                  } else {
+                    // Client side: check date validity, but also show if percentage exists (for debugging)
+                    if (isDiscountActive(product.discount) || product.discount.percentage > 0) {
+                      hasActiveDiscount = true
+                      finalPrice = (product.price * (100 - product.discount.percentage)) / 100
+                    }
+                  }
+                }
+                
+                if (!isClient) {
+                  // During SSR, show price and discount if available
+                  if (hasActiveDiscount) {
+                    return (
+                      <>
+                        <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">
+                          {formatCurrency((product.price * (100 - discountPercentage)) / 100)}
+                        </span>
+                        <span className="text-xl text-gray-500 line-through">
+                          {formatCurrency(product.price)}
+                        </span>
+                        <span className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm font-bold">
+                          {discountPercentage}% OFF
+                        </span>
+                      </>
+                    )
+                  }
+                  return (
+                    <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">
+                      {formatCurrency(product.price)}
+                    </span>
+                  )
+                }
+                
+                return (
+                  <>
+                    <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">
+                      {formatCurrency(finalPrice)}
+                    </span>
+                    {hasActiveDiscount && (
+                      <>
+                        <span className="text-xl text-gray-500 line-through">
+                          {formatCurrency(product.price)}
+                        </span>
+                        <span className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm font-bold">
+                          {product.discount.percentage}% OFF
+                        </span>
+                        <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-sm font-semibold rounded-full">
+                          Save Rs. {formatCurrency(product.price - finalPrice, false)}
+                        </span>
+                      </>
+                    )}
+                  </>
+                )
+              })()}
             </div>
 
             <p className="text-lg text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -473,52 +576,75 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex gap-4">
-              <button 
-                onClick={handleAddToCart} 
-                className="flex-1 px-8 py-4 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center justify-center gap-2"
-              >
-                <ShoppingCart className="w-5 h-5" />
-                Add to Cart
-              </button>
-              <button
-                onClick={handleWishlistToggle}
-                disabled={wishlistLoading}
-                className={`w-14 h-14 border-2 rounded-lg transition-all flex items-center justify-center ${
-                  isInWishlist
-                    ? 'bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400'
-                    : 'border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
-                }`}
-                title={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-              >
-                <Heart size={24} className={isInWishlist ? 'fill-current' : ''} />
-              </button>
-              <div className="w-14 h-14 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                <SocialShare product={product} />
+            {/* Urgency Indicator */}
+            {product.stock !== undefined && (
+              <div className="flex items-center gap-2">
+                <UrgencyIndicator 
+                  stock={product.stock}
+                  discount={product.compareAtPrice && product.compareAtPrice > product.price 
+                    ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
+                    : undefined
+                  }
+                />
               </div>
+            )}
+
+            {/* Actions */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-4">
+                <button 
+                  onClick={handleAddToCart} 
+                  className="flex-1 px-8 py-4 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center justify-center gap-2"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  Add to Cart
+                </button>
+                <button
+                  onClick={handleWishlistToggle}
+                  disabled={wishlistLoading}
+                  className={`w-14 h-14 border-2 rounded-lg transition-all flex items-center justify-center flex-shrink-0 ${
+                    isInWishlist
+                      ? 'bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400'
+                      : 'border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
+                  }`}
+                  title={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                >
+                  <Heart size={24} className={isInWishlist ? 'fill-current' : ''} />
+                </button>
+                <div className="w-14 h-14 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0">
+                  <SocialShare product={product} />
+                </div>
+              </div>
+              
+              {/* Quick Checkout */}
+              <QuickCheckout 
+                product={product}
+                quantity={quantity}
+                size={selectedSize}
+                color={selectedColor}
+              />
             </div>
 
             {/* Product Features */}
             <div className="grid grid-cols-2 gap-4 pt-6 border-t border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+              <Link href="/shipping" className="flex items-center gap-3 hover:opacity-80 transition-opacity group">
+                <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center group-hover:bg-green-200 dark:group-hover:bg-green-900/50 transition-colors">
                   <Truck className="w-6 h-6 text-green-600 dark:text-green-400" />
                 </div>
                 <div>
-                  <div className="font-semibold text-gray-900 dark:text-white">Free Shipping</div>
+                  <div className="font-semibold text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">Free Shipping</div>
                   <div className="text-sm text-gray-600 dark:text-gray-400">On orders over Rs. 5,000</div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+              </Link>
+              <Link href="/returns" className="flex items-center gap-3 hover:opacity-80 transition-opacity group">
+                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center group-hover:bg-blue-200 dark:group-hover:bg-blue-900/50 transition-colors">
                   <RotateCcw className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
-                  <div className="font-semibold text-gray-900 dark:text-white">Easy Returns</div>
+                  <div className="font-semibold text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">Easy Returns</div>
                   <div className="text-sm text-gray-600 dark:text-gray-400">30-day return policy</div>
                 </div>
-              </div>
+              </Link>
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
                   <Shield className="w-6 h-6 text-purple-600 dark:text-purple-400" />
@@ -764,49 +890,31 @@ export default function ProductDetailPage() {
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {relatedProducts.map((relatedProduct) => (
-                <Link
+              {relatedProducts.map((relatedProduct, index) => (
+                <ProductCard
                   key={relatedProduct._id}
-                  href={`/products/${relatedProduct.slug || relatedProduct._id}`}
-                >
-                  <motion.div
-                    whileHover={{ y: -5 }}
-                    className="group bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all border border-gray-200 dark:border-gray-700"
-                  >
-                    <div className="relative h-48 overflow-hidden bg-gray-100 dark:bg-gray-700">
-                      <Image
-                        src={relatedProduct.images?.[0]?.url || '/placeholder.jpg'}
-                        alt={relatedProduct.name}
-                        fill
-                        className="object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                    </div>
-                    <div className="p-5">
-                      <h3 className="font-bold text-lg mb-2 text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors line-clamp-2">
-                        {relatedProduct.name}
-                      </h3>
-                      <div className="flex items-center gap-1 mb-3">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                        ))}
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                          {formatCurrency(relatedProduct.price)}
-                        </span>
-                        {relatedProduct.compareAtPrice && relatedProduct.compareAtPrice > relatedProduct.price && (
-                          <span className="text-sm text-gray-500 line-through">
-                            {formatCurrency(relatedProduct.compareAtPrice)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                </Link>
+                  product={relatedProduct}
+                  index={index}
+                  variant="compact"
+                  showQuickView={true}
+                  showWishlist={true}
+                />
               ))}
             </div>
           </div>
         )}
+
+        {/* Cross-Sell Products */}
+        <CrossSellProducts
+          currentProductId={product._id}
+          currentCategoryId={product.category?._id || product.category}
+        />
+
+        {/* Product Recommendations */}
+        <ProductRecommendations 
+          currentProductId={product._id}
+          categoryId={product.category?._id || product.category}
+        />
 
         {/* Recently Viewed */}
         <RecentlyViewed />

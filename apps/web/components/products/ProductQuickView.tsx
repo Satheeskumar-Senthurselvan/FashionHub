@@ -8,6 +8,27 @@ import { X, ShoppingCart, Heart, Star, Plus, Minus } from 'lucide-react'
 import { useCartStore, formatCurrency, useAuthStore, api } from '@clothing-shop/utils'
 import toast from 'react-hot-toast'
 
+// Helper function to check if discount is active (client-side only)
+function isDiscountActive(discount: any): boolean {
+  if (!discount?.isActive || !discount?.percentage || discount.percentage <= 0) {
+    return false
+  }
+  
+  // Only check dates on client side to avoid hydration mismatch
+  if (typeof window === 'undefined') {
+    return discount.isActive && discount.percentage > 0
+  }
+  
+  const now = new Date()
+  const startDate = discount.startDate ? new Date(discount.startDate) : null
+  const endDate = discount.endDate ? new Date(discount.endDate) : null
+  
+  if (startDate && now < startDate) return false
+  if (endDate && now > endDate) return false
+  
+  return true
+}
+
 interface ProductQuickViewProps {
   product: any
   isOpen: boolean
@@ -21,8 +42,14 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
   const [quantity, setQuantity] = useState(1)
   const [isInWishlist, setIsInWishlist] = useState(false)
   const [wishlistLoading, setWishlistLoading] = useState(false)
+  const [isClient, setIsClient] = useState(false)
   const { isAuthenticated } = useAuthStore()
   const addItem = useCartStore((state) => state.addItem)
+
+  // Ensure we're on client side to avoid hydration mismatch
+  useEffect(() => {
+    setIsClient(true)
+  }, [])
 
   useEffect(() => {
     if (product && isAuthenticated()) {
@@ -141,6 +168,7 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
                     src={product.images[selectedImage]?.url || '/placeholder.jpg'}
                     alt={product.name}
                     fill
+                    sizes="(max-width: 768px) 100vw, 400px"
                     className="object-cover"
                   />
                 </div>
@@ -160,6 +188,7 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
                           src={img.url || '/placeholder.jpg'}
                           alt={`${product.name} ${index + 1}`}
                           fill
+                          sizes="80px"
                           className="object-cover"
                         />
                       </button>
@@ -174,15 +203,51 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
                     {product.name}
                   </h2>
-                  <div className="flex items-center gap-4 mb-4">
-                    <span className="text-3xl font-bold text-primary-600">
-                      {formatCurrency(product.price)}
-                    </span>
-                    {product.compareAtPrice && (
-                      <span className="text-lg text-gray-500 line-through">
-                        {formatCurrency(product.compareAtPrice)}
-                      </span>
-                    )}
+                  <div className="flex items-center gap-4 mb-4 flex-wrap">
+                    {(() => {
+                      if (!isClient) {
+                        // During SSR, just show the price
+                        return (
+                          <span className="text-3xl font-bold text-primary-600">
+                            {formatCurrency(product.price)}
+                          </span>
+                        )
+                      }
+                      
+                      let finalPrice = product.price
+                      let hasActiveDiscount = false
+                      
+                      if (isDiscountActive(product.discount)) {
+                        hasActiveDiscount = true
+                        finalPrice = (product.price * (100 - product.discount.percentage)) / 100
+                      }
+                      
+                      return (
+                        <>
+                          <span className="text-3xl font-bold text-primary-600">
+                            {formatCurrency(finalPrice)}
+                          </span>
+                          {hasActiveDiscount && (
+                            <>
+                              <span className="text-lg text-gray-500 line-through">
+                                {formatCurrency(product.price)}
+                              </span>
+                              <span className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm font-bold">
+                                {product.discount.percentage}% OFF
+                              </span>
+                              <span className="px-3 py-1 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-sm font-semibold rounded-full">
+                                Save {formatCurrency(product.price - finalPrice)}
+                              </span>
+                            </>
+                          )}
+                          {!hasActiveDiscount && product.compareAtPrice && (
+                            <span className="text-lg text-gray-500 line-through">
+                              {formatCurrency(product.compareAtPrice)}
+                            </span>
+                          )}
+                        </>
+                      )
+                    })()}
                   </div>
                   {product.shortDescription && (
                     <p className="text-gray-600 dark:text-gray-400 mb-4">

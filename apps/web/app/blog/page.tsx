@@ -148,7 +148,7 @@ export default function BlogPage() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="max-w-6xl mx-auto"
+            className="max-w-7xl mx-auto"
           >
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-6">
               <div className="flex flex-col md:flex-row gap-4">

@@ -42,6 +42,10 @@ const activitySchema = new mongoose.Schema({
       // Content actions
       'content.updated',
       'settings.updated',
+      // Promotion actions
+      'promotion.created',
+      'promotion.updated',
+      'promotion.deleted',
       // Authentication actions
       'login',
       'login.failed',
@@ -56,7 +60,7 @@ const activitySchema = new mongoose.Schema({
   entityType: {
     type: String,
     required: true,
-    enum: ['product', 'order', 'user', 'category', 'blog', 'review', 'content', 'settings', 'auth', 'system'],
+    enum: ['product', 'order', 'user', 'category', 'blog', 'review', 'content', 'settings', 'promotion', 'auth', 'system'],
   },
   entityId: {
     type: String,

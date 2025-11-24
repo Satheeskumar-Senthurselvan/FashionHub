@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Share2, Copy, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { analytics } from '@/lib/analytics'
 
 interface SocialShareProps {
   product: {
@@ -35,80 +36,132 @@ const PinterestIcon = ({ size = 18 }: { size?: number }) => (
 
 export default function SocialShare({ product }: SocialShareProps) {
   const [copied, setCopied] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
   const url = typeof window !== 'undefined' 
     ? `${window.location.origin}/products/${product.slug || product._id}`
     : ''
   const imageUrl = product.images?.[0]?.url || ''
   const text = `Check out ${product.name} - ${url}`
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [isOpen])
+
   const shareToFacebook = () => {
+    analytics.socialShare('facebook', product._id)
     window.open(
       `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
       '_blank',
       'width=600,height=400'
     )
+    setIsOpen(false)
   }
 
   const shareToTwitter = () => {
+    analytics.socialShare('twitter', product._id)
     window.open(
       `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`,
       '_blank',
       'width=600,height=400'
     )
+    setIsOpen(false)
   }
 
   const shareToPinterest = () => {
+    analytics.socialShare('pinterest', product._id)
     window.open(
       `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(url)}&media=${encodeURIComponent(imageUrl)}&description=${encodeURIComponent(product.name)}`,
       '_blank',
       'width=600,height=400'
     )
+    setIsOpen(false)
   }
 
   const copyLink = async () => {
     try {
+      analytics.socialShare('copy_link', product._id)
       await navigator.clipboard.writeText(url)
       setCopied(true)
       toast.success('Link copied to clipboard!')
       setTimeout(() => setCopied(false), 2000)
+      setIsOpen(false)
     } catch (error) {
       toast.error('Failed to copy link')
     }
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Share:</span>
-      <div className="flex gap-2">
-        <button
-          onClick={shareToFacebook}
-          className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          title="Share on Facebook"
-        >
-          <FacebookIcon size={18} />
-        </button>
-        <button
-          onClick={shareToTwitter}
-          className="p-2 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors"
-          title="Share on Twitter"
-        >
-          <TwitterIcon size={18} />
-        </button>
-        <button
-          onClick={shareToPinterest}
-          className="p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-          title="Share on Pinterest"
-        >
-          <PinterestIcon size={18} />
-        </button>
-        <button
-          onClick={copyLink}
-          className="p-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
-          title="Copy link"
-        >
-          {copied ? <Check size={18} /> : <Copy size={18} />}
-        </button>
-      </div>
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full h-full flex items-center justify-center"
+        title="Share product"
+      >
+        <Share2 size={20} />
+      </button>
+      
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-2 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-2 z-50 min-w-[200px]">
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={shareToFacebook}
+              className="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+              title="Share on Facebook"
+            >
+              <div className="p-2 bg-blue-600 text-white rounded-lg">
+                <FacebookIcon size={18} />
+              </div>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Facebook</span>
+            </button>
+            <button
+              onClick={shareToTwitter}
+              className="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+              title="Share on Twitter"
+            >
+              <div className="p-2 bg-sky-500 text-white rounded-lg">
+                <TwitterIcon size={18} />
+              </div>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Twitter</span>
+            </button>
+            <button
+              onClick={shareToPinterest}
+              className="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+              title="Share on Pinterest"
+            >
+              <div className="p-2 bg-red-600 text-white rounded-lg">
+                <PinterestIcon size={18} />
+              </div>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Pinterest</span>
+            </button>
+            <button
+              onClick={copyLink}
+              className="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left"
+              title="Copy link"
+            >
+              <div className="p-2 bg-gray-600 text-white rounded-lg">
+                {copied ? <Check size={18} /> : <Copy size={18} />}
+              </div>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {copied ? 'Copied!' : 'Copy Link'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

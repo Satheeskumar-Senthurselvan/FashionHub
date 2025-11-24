@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { 
   Heart, 
@@ -16,6 +17,8 @@ import {
   ArrowRight
 } from 'lucide-react'
 import Link from 'next/link'
+import Testimonials from '@/components/home/Testimonials'
+import { api } from '@clothing-shop/utils'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -89,31 +92,52 @@ const features = [
   },
 ]
 
-const testimonials = [
-  {
-    name: 'Sarah Johnson',
-    role: 'Fashion Enthusiast',
-    image: '👩',
-    rating: 5,
-    text: 'Amazing quality and fast delivery! I\'ve been shopping here for months and always find the perfect pieces.'
-  },
-  {
-    name: 'Michael Chen',
-    role: 'Regular Customer',
-    image: '👨',
-    rating: 5,
-    text: 'The best online clothing store I\'ve found. Great prices, excellent customer service, and trendy styles.'
-  },
-  {
-    name: 'Emily Rodriguez',
-    role: 'Style Blogger',
-    image: '👩',
-    rating: 5,
-    text: 'Love the sustainable fashion options and the quality is outstanding. Highly recommend!'
-  },
-]
 
 export default function AboutPage() {
+  const [content, setContent] = useState<any>(null)
+
+  useEffect(() => {
+    const fetchContent = async () => {
+      try {
+        const response = await api.get('/content/about-page')
+        if (response.data?.data) {
+          setContent(response.data.data)
+        }
+      } catch (error: any) {
+        // Silently handle 404s - use default content
+        if (error.response?.status !== 404) {
+          console.error('Error fetching about page content:', error)
+        }
+      }
+    }
+    fetchContent()
+  }, [])
+
+  const heroContent = content?.hero || {
+    badge: 'About Our Brand',
+    title: 'Fashion That',
+    titleHighlight: 'Speaks to You',
+    description: 'We\'re more than just a clothing store. We\'re your style partner, committed to bringing you the latest trends, premium quality, and exceptional service that makes you look and feel amazing.',
+  }
+
+  const storyContent = content?.story || {
+    heading: 'Our Story',
+    subheading: 'From a small vision to a trusted fashion destination',
+    title: 'Where It All Began',
+    paragraph1: 'Founded with a passion for fashion and a vision to make style accessible to everyone, our journey began with a simple belief: everyone deserves to look and feel their best, regardless of their budget.',
+    paragraph2: 'What started as a small boutique has grown into a trusted online destination for fashion enthusiasts across the country. We\'ve stayed true to our core values while continuously evolving to meet the changing needs of our customers.',
+  }
+
+  const missionContent = content?.mission || {
+    heading: 'Our Mission',
+    description: 'To empower individuals to express their unique style through high-quality, affordable fashion. We believe that fashion is a form of self-expression, and everyone should have access to clothing that makes them feel confident and beautiful.',
+  }
+
+  const ctaContent = content?.cta || {
+    heading: 'Ready to Find Your Perfect Style?',
+    description: 'Join thousands of satisfied customers and discover fashion that truly represents you.',
+  }
+
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900">
       {/* Hero Section */}
@@ -139,25 +163,24 @@ export default function AboutPage() {
               className="inline-block mb-6"
             >
               <span className="px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-semibold">
-                About Our Brand
+                {heroContent.badge}
               </span>
             </motion.div>
             
             <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-              Fashion That
+              {heroContent.title}
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-pink-300">
-                Speaks to You
+                {heroContent.titleHighlight}
               </span>
             </h1>
             
             <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-2xl mx-auto leading-relaxed">
-              We're more than just a clothing store. We're your style partner, committed to bringing you 
-              the latest trends, premium quality, and exceptional service that makes you look and feel amazing.
+              {heroContent.description}
             </p>
             
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
               className="flex flex-wrap justify-center gap-4"
             >
@@ -179,7 +202,7 @@ export default function AboutPage() {
       </section>
 
       {/* Stats Section */}
-      <section className="py-16 bg-gray-50 dark:bg-gray-800">
+      <section className="py-16 bg-gray-50 dark:bg-gray-800 -mt-8">
         <div className="container mx-auto px-4">
           <motion.div
             variants={containerVariants}
@@ -218,11 +241,11 @@ export default function AboutPage() {
             className="text-center mb-16"
           >
             <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
-              Our Story
+              {storyContent.heading}
             </h2>
             <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
             <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              From a small vision to a trusted fashion destination
+              {storyContent.subheading}
             </p>
           </motion.div>
 
@@ -235,17 +258,13 @@ export default function AboutPage() {
               className="space-y-6"
             >
               <h3 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Where It All Began
+                {storyContent.title}
               </h3>
               <p className="text-lg text-gray-600 dark:text-gray-400 leading-relaxed">
-            Founded with a passion for fashion and a vision to make style accessible to everyone, 
-                our journey began with a simple belief: everyone deserves to look and feel their best, 
-            regardless of their budget.
-          </p>
+                {storyContent.paragraph1}
+              </p>
               <p className="text-lg text-gray-600 dark:text-gray-400 leading-relaxed">
-                What started as a small boutique has grown into a trusted online destination for fashion 
-                enthusiasts across the country. We've stayed true to our core values while continuously 
-                evolving to meet the changing needs of our customers.
+                {storyContent.paragraph2}
               </p>
               <div className="flex items-center gap-4 pt-4">
                 <TrendingUp className="w-8 h-8 text-primary-600" />
@@ -287,13 +306,11 @@ export default function AboutPage() {
             className="max-w-4xl mx-auto text-center"
           >
             <h2 className="text-4xl md:text-5xl font-bold mb-6 text-gray-900 dark:text-white">
-              Our Mission
+              {missionContent.heading}
             </h2>
             <div className="w-24 h-1 bg-primary-600 mx-auto mb-8" />
             <p className="text-xl text-gray-700 dark:text-gray-300 leading-relaxed mb-8">
-              To empower individuals to express their unique style through high-quality, affordable fashion. 
-              We believe that fashion is a form of self-expression, and everyone should have access to 
-              clothing that makes them feel confident and beautiful.
+              {missionContent.description}
             </p>
             <div className="grid md:grid-cols-3 gap-6 mt-12">
               <div className="p-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg">
@@ -411,61 +428,9 @@ export default function AboutPage() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="py-20 container mx-auto px-4">
-        <div className="max-w-6xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
-              What Our Customers Say
-            </h2>
-            <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
-            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Real feedback from real customers
-            </p>
-          </motion.div>
-
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid md:grid-cols-3 gap-8"
-          >
-            {testimonials.map((testimonial, index) => (
-              <motion.div
-                key={index}
-                variants={itemVariants}
-                className="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-xl transition-all"
-              >
-                <div className="flex items-center gap-1 mb-4">
-                  {[...Array(testimonial.rating)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-                  ))}
-                </div>
-                <p className="text-gray-700 dark:text-gray-300 mb-6 leading-relaxed">
-                  "{testimonial.text}"
-                </p>
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-primary-400 to-purple-500 rounded-full flex items-center justify-center text-2xl">
-                    {testimonial.image}
-                  </div>
-                  <div>
-                    <div className="font-semibold text-gray-900 dark:text-white">
-                      {testimonial.name}
-                    </div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">
-                      {testimonial.role}
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
+      <section className="py-20 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
+        <div className="container mx-auto px-4">
+          <Testimonials />
         </div>
       </section>
 
@@ -480,10 +445,10 @@ export default function AboutPage() {
             className="max-w-4xl mx-auto text-center"
           >
             <h2 className="text-4xl md:text-5xl font-bold mb-6">
-              Ready to Find Your Perfect Style?
+              {ctaContent.heading}
             </h2>
             <p className="text-xl mb-8 text-white/90 max-w-2xl mx-auto">
-              Join thousands of satisfied customers and discover fashion that truly represents you.
+              {ctaContent.description}
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Link

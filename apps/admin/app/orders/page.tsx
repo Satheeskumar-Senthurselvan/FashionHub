@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuthStore, formatCurrency } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
-import { Download, ShoppingCart } from 'lucide-react'
+import { Download, ShoppingCart, CheckCircle2, XCircle, Clock, Package, Truck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
+import DataTable, { Column } from '@/components/DataTable'
 
 export default function AdminOrdersPage() {
   const router = useRouter()
@@ -56,10 +57,12 @@ export default function AdminOrdersPage() {
 
   const exportOrders = () => {
     const csv = [
-      ['Order #', 'Customer', 'Total', 'Status', 'Date'].join(','),
+      ['Order #', 'Customer', 'Email', 'Items', 'Total', 'Status', 'Date'].join(','),
       ...filteredOrders.map(order => [
         order.orderNumber,
-        order.user?.name || 'N/A',
+        `"${order.user?.name || 'N/A'}"`,
+        order.user?.email || 'N/A',
+        order.items?.length || 0,
         order.total,
         order.orderStatus,
         new Date(order.createdAt).toLocaleDateString()
@@ -72,7 +75,106 @@ export default function AdminOrdersPage() {
     a.href = url
     a.download = `orders-${new Date().toISOString()}.csv`
     a.click()
+    toast.success('Orders exported successfully')
   }
+
+  const orderColumns: Column<any>[] = [
+    {
+      key: 'orderNumber',
+      label: 'Order #',
+      sortable: true,
+      render: (order) => (
+        <span className="font-mono text-sm font-semibold text-primary-600 dark:text-primary-400">
+          {order.orderNumber}
+        </span>
+      ),
+    },
+    {
+      key: 'user',
+      label: 'Customer',
+      sortable: true,
+      render: (order) => (
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-lg flex items-center justify-center text-white text-xs font-bold">
+            {order.user?.name?.charAt(0).toUpperCase() || 'N'}
+          </div>
+          <div>
+            <p className="font-medium text-gray-900 dark:text-white">{order.user?.name || 'N/A'}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{order.user?.email || ''}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'items',
+      label: 'Items',
+      sortable: true,
+      render: (order) => (
+        <span className="text-sm text-gray-600 dark:text-gray-400">
+          {order.items?.length || 0} items
+        </span>
+      ),
+    },
+    {
+      key: 'total',
+      label: 'Total',
+      sortable: true,
+      render: (order) => (
+        <span className="font-semibold text-gray-900 dark:text-white">
+          {formatCurrency(order.total)}
+        </span>
+      ),
+    },
+    {
+      key: 'orderStatus',
+      label: 'Status',
+      sortable: true,
+      render: (order) => {
+        const statusConfig: Record<string, { bg: string; text: string; icon: any }> = {
+          delivered: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-800 dark:text-green-300', icon: CheckCircle2 },
+          cancelled: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-800 dark:text-red-300', icon: XCircle },
+          processing: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-800 dark:text-blue-300', icon: Clock },
+          shipped: { bg: 'bg-purple-100 dark:bg-purple-900/30', text: 'text-purple-800 dark:text-purple-300', icon: Truck },
+          pending: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-800 dark:text-yellow-300', icon: Clock },
+        }
+        const config = statusConfig[order.orderStatus] || statusConfig.pending
+        const StatusIcon = config.icon
+        
+        return (
+          <select
+            value={order.orderStatus}
+            onChange={(e) => updateOrderStatus(order._id, e.target.value)}
+            disabled={updatingId === order._id}
+            className={`px-3 py-1.5 rounded-lg text-sm font-semibold border-2 transition-all ${
+              updatingId === order._id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:shadow-md'
+            } ${config.bg} ${config.text} border-transparent`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <option value="pending">Pending</option>
+            <option value="processing">Processing</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      label: 'Date',
+      sortable: true,
+      render: (order) => (
+        <div>
+          <p className="text-sm text-gray-900 dark:text-white">
+            {new Date(order.createdAt).toLocaleDateString()}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {new Date(order.createdAt).toLocaleTimeString()}
+          </p>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-8">
@@ -98,7 +200,7 @@ export default function AdminOrdersPage() {
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="input w-48"
+            className="px-4 py-2 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
             <option value="all">All Orders</option>
             <option value="pending">Pending</option>
@@ -110,111 +212,31 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between mb-6 animate-pulse">
-            <div className="bg-gray-200 dark:bg-gray-700 h-9 rounded w-48" />
-            <div className="bg-gray-200 dark:bg-gray-700 h-10 rounded w-32" />
-          </div>
-          <TableSkeleton rows={8} columns={7} />
-        </div>
-      ) : (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-          <div className="px-6 py-5 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 border-b border-gray-200 dark:border-gray-700">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Orders ({filteredOrders.length})</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-900/50">
-                <tr>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Order #</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Customer</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Items</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Total</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Status</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Date</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {filteredOrders.map((order) => (
-                  <tr key={order._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <td className="p-4">
-                      <span className="font-mono text-sm font-semibold text-primary-600 dark:text-primary-400">
-                        {order.orderNumber}
-                      </span>
-                    </td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-600 rounded-lg flex items-center justify-center text-white text-xs font-bold">
-                          {order.user?.name?.charAt(0).toUpperCase() || 'N'}
-                        </div>
-                        <span className="font-medium text-gray-900 dark:text-white">
-                          {order.user?.name || 'N/A'}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="p-4">
-                      <span className="text-sm text-gray-600 dark:text-gray-400">
-                        {order.items?.length || 0} items
-                      </span>
-                    </td>
-                    <td className="p-4">
-                      <span className="font-semibold text-gray-900 dark:text-white">
-                        {formatCurrency(order.total)}
-                      </span>
-                    </td>
-                    <td className="p-4">
-                      <select
-                        value={order.orderStatus}
-                        onChange={(e) => updateOrderStatus(order._id, e.target.value)}
-                        disabled={updatingId === order._id}
-                        className={`px-3 py-1.5 rounded-lg text-sm font-semibold border-2 transition-all ${
-                          updatingId === order._id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:shadow-md'
-                        } ${
-                          order.orderStatus === 'delivered'
-                            ? 'bg-green-100 text-green-800 border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700'
-                            : order.orderStatus === 'cancelled'
-                            ? 'bg-red-100 text-red-800 border-red-300 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700'
-                            : order.orderStatus === 'processing'
-                            ? 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700'
-                            : 'bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-700'
-                        }`}
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="processing">Processing</option>
-                        <option value="shipped">Shipped</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-                    </td>
-                    <td className="p-4 text-sm text-gray-600 dark:text-gray-400">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="p-4">
+      <DataTable
+        data={filteredOrders}
+        columns={orderColumns}
+        searchable={true}
+        searchPlaceholder="Search orders by order number, customer name..."
+        exportable={true}
+        onExport={exportOrders}
+        pagination={true}
+        pageSize={10}
+        loading={loading}
+        emptyMessage="No orders found. Orders will appear here once customers place them."
+        emptyIcon={<ShoppingCart className="text-gray-400" size={48} />}
+        rowActions={(order) => (
                       <Link
                         href={`/orders/${order._id}`}
                         className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 font-medium text-sm transition-colors"
+            onClick={(e) => e.stopPropagation()}
                       >
                         View
                       </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {filteredOrders.length === 0 && (
-            <div className="p-12 text-center">
-              <div className="flex flex-col items-center gap-3">
-                <ShoppingCart className="text-gray-400" size={48} />
-                <p className="text-gray-500 dark:text-gray-400 font-medium">No orders found</p>
-                <p className="text-sm text-gray-400 dark:text-gray-500">Orders will appear here once customers place them</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+        onRowClick={(order) => {
+          window.location.href = `/orders/${order._id}`
+        }}
+      />
     </div>
   )
 }

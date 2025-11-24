@@ -127,6 +127,29 @@
   }
 }
 
+@keyframes scroll-right-to-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-scroll-right-to-left {
+  animation: scroll-right-to-left 40s linear infinite;
+  will-change: transform;
+}
+
+/* Ensure smooth scrolling */
+.animate-scroll-right-to-left:hover {
+  animation-play-state: paused;
+}
+
+.animate-scroll-right-to-left:hover {
+  animation-play-state: paused;
+}
+
 @keyframes blob {
   0% {
     transform: translate(0px, 0px) scale(1);

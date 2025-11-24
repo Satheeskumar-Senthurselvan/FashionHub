@@ -95,11 +95,19 @@ export default function AdminLoginPage() {
       if (response.data.token && response.data.user) {
         const { user, token } = response.data
 
-        // Check if user has admin/staff/super_admin access
+        // STRICT: Block customers from accessing admin system
         const allowedRoles = ['super_admin', 'admin', 'staff']
         if (!allowedRoles.includes(user.role)) {
-          setError('Access denied. Admin or staff privileges required.')
-          toast.error('Access denied. Admin or staff privileges required.')
+          // Special message for customers
+          if (user.role === 'customer') {
+            setError('Access Denied: Customers cannot access the admin system. Please use the customer portal.')
+            toast.error('Access Denied: Customers cannot access the admin system.', {
+              duration: 5000,
+            })
+          } else {
+            setError('Access denied. Admin or staff privileges required.')
+            toast.error('Access denied. Admin or staff privileges required.')
+          }
           setIsLoading(false)
           return
         }

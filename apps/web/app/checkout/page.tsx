@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCartStore, useAuthStore, formatCurrency } from '@clothing-shop/utils'
 import { motion } from 'framer-motion'
@@ -10,6 +10,7 @@ import { LoadingButton } from '@clothing-shop/ui'
 import { ShoppingBag, MapPin, CreditCard, Package, ArrowRight, Lock } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { analytics } from '@/lib/analytics'
 
 export default function CheckoutPage() {
   const router = useRouter()
@@ -17,11 +18,6 @@ export default function CheckoutPage() {
   const clearCart = useCartStore((state) => state.clearCart)
   const getTotalFn = useCartStore((state) => state.getTotal)
   const { isAuthenticated } = useAuthStore()
-  
-  const subtotal = getTotalFn()
-  const shipping = 500 // Rs. 500 shipping fee
-  const tax = subtotal * 0.1 // 10% tax
-  const total = subtotal + shipping + tax
 
   const [formData, setFormData] = useState({
     shippingName: '',
@@ -42,6 +38,183 @@ export default function CheckoutPage() {
   })
 
   const [isProcessing, setIsProcessing] = useState(false)
+  const cartDiscountCode = useCartStore((state) => state.discountCode)
+  const [discountCode, setDiscountCode] = useState('')
+  const [discountApplied, setDiscountApplied] = useState(false)
+  const [discountAmount, setDiscountAmount] = useState(0)
+  const [discountError, setDiscountError] = useState('')
+  const [appliedDiscount, setAppliedDiscount] = useState<any>(null)
+  const [isValidatingDiscount, setIsValidatingDiscount] = useState(false)
+  const validationInProgressRef = useRef(false)
+  
+  // Auto-apply discount code from cart store or sessionStorage
+  useEffect(() => {
+    // Only run if we have items in cart and haven't applied a discount yet
+    if (items.length === 0 || discountApplied || isValidatingDiscount) return
+    
+    // Prevent duplicate calls using ref
+    if (validationInProgressRef.current) {
+      console.log('[Flash Sale] Validation already in progress, skipping...')
+      return
+    }
+    
+    // Check for discount codes from sessionStorage (set by popup/flash sales) or cart store
+    const storedDiscount = sessionStorage.getItem('flash_sale_discount')
+    const codeToApply = cartDiscountCode || storedDiscount
+    
+    // Auto-apply discount code if available and not already applied
+    if (codeToApply && !discountCode) {
+      // Mark as in progress immediately
+      validationInProgressRef.current = true
+      
+      console.log('[Flash Sale] Auto-applying discount code:', codeToApply)
+      console.log('[Flash Sale] Cart items:', items.length)
+      console.log('[Flash Sale] Current discount applied:', discountApplied)
+      
+      setDiscountCode(codeToApply)
+      setIsValidatingDiscount(true)
+      
+      // Auto-apply the discount immediately (no delay needed)
+      const validateDiscount = async () => {
+        const abortController = new AbortController()
+        const timeoutId = setTimeout(() => {
+          console.log('[Flash Sale] Validation timeout - aborting request')
+          abortController.abort()
+        }, 5000) // 5 second timeout
+        
+        try {
+          console.log('[Flash Sale] Starting validation API call...')
+          const { user } = useAuthStore.getState()
+          const productIds = items.map(item => item.product._id)
+          const currentSubtotal = getTotalFn()
+          
+          console.log('[Flash Sale] Validation params:', {
+            code: codeToApply.toUpperCase().trim(),
+            userId: user?.id || null,
+            cartTotal: currentSubtotal,
+            productCount: productIds.length,
+          })
+          
+          const startTime = Date.now()
+          const response = await api.post('/discounts/validate', {
+            code: codeToApply.toUpperCase().trim(),
+            userId: user?.id || null,
+            cartTotal: currentSubtotal,
+            productIds,
+          }, {
+            signal: abortController.signal,
+            timeout: 5000, // 5 second timeout
+          })
+          
+          const duration = Date.now() - startTime
+          console.log('[Flash Sale] Validation completed in', duration, 'ms')
+          console.log('[Flash Sale] Response data:', response.data)
+          clearTimeout(timeoutId)
+
+          // Check if validation was successful
+          if (response.data && response.data.valid === true) {
+            const discount = response.data.discount
+            const amount = discount.amount || 0
+            
+            setDiscountAmount(amount)
+            setDiscountApplied(true)
+            setAppliedDiscount(discount)
+            setDiscountError('')
+            
+            // Track discount code applied
+            analytics.discountCodeApplied(discount.code, amount)
+            
+            // Clear stored flash sale discount after successful application
+            sessionStorage.removeItem('flash_sale_discount')
+            sessionStorage.removeItem('flash_sale_id')
+            
+            console.log('[Flash Sale] Discount applied successfully:', discount.code, 'Amount:', amount)
+            toast.success(
+              `Discount code "${discount.code}" automatically applied! You saved ${formatCurrency(amount)}`,
+              {
+                duration: 4000,
+                icon: '🎉',
+              }
+            )
+          } else {
+            // Validation failed - show error message
+            const errorMessage = response.data?.message || 'Invalid discount code'
+            console.log('[Flash Sale] Validation failed:', errorMessage)
+            setDiscountError(errorMessage)
+            setDiscountAmount(0)
+            setDiscountApplied(false)
+            toast.error(errorMessage, {
+              duration: 4000,
+            })
+          }
+        } catch (error: any) {
+          clearTimeout(timeoutId)
+          console.error('[Flash Sale] Error applying discount:', error)
+          console.error('[Flash Sale] Error details:', {
+            name: error.name,
+            code: error.code,
+            message: error.message,
+            response: error.response?.data,
+            status: error.response?.status,
+          })
+          
+          if (error.name === 'AbortError' || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+            setDiscountError('Validation timeout. Please try again.')
+            toast.error('Validation took too long. Please try again.', {
+              duration: 3000,
+            })
+          } else if (error.response?.status === 404) {
+            // Check if it's a route 404 or discount not found
+            if (error.config?.url?.includes('/discounts/validate')) {
+              setDiscountError('Discount validation service unavailable. Please try again later.')
+              toast.error('Discount validation service unavailable. Please try again later.', {
+                duration: 4000,
+              })
+              console.error('[Flash Sale] Route not found - server may need restart')
+            } else {
+              setDiscountError('Discount code not found')
+              toast.error('Discount code not found', {
+                duration: 3000,
+              })
+            }
+          } else if (error.response?.status === 400) {
+            const errorMsg = error.response?.data?.message || 'Invalid discount code'
+            setDiscountError(errorMsg)
+            toast.error(errorMsg, {
+              duration: 3000,
+            })
+          } else {
+            setDiscountError(error.response?.data?.message || 'Failed to apply discount code')
+            toast.error(error.response?.data?.message || 'Failed to apply discount code', {
+              duration: 3000,
+            })
+          }
+          
+          setDiscountAmount(0)
+          setDiscountApplied(false)
+        } finally {
+          setIsValidatingDiscount(false)
+          validationInProgressRef.current = false
+          console.log('[Flash Sale] Validation process completed')
+        }
+      }
+      
+      // Execute immediately (no delay)
+      validateDiscount()
+      
+      // Cleanup function
+      return () => {
+        validationInProgressRef.current = false
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartDiscountCode, items.length, discountApplied])
+
+  // Calculate totals after state is defined
+  const subtotal = getTotalFn()
+  const shipping = subtotal >= 5000 ? 0 : 500 // Free shipping over Rs. 5,000
+  const tax = subtotal * 0.1 // 10% tax
+  const total = subtotal + shipping + tax - discountAmount
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target
@@ -49,6 +222,97 @@ export default function CheckoutPage() {
       setFormData({ ...formData, [name]: (e.target as HTMLInputElement).checked })
     } else {
       setFormData({ ...formData, [name]: value })
+    }
+  }
+
+  useEffect(() => {
+    if (items.length > 0) {
+      // Track begin checkout
+      analytics.beginCheckout(total, items.length)
+    }
+  }, [items, total])
+
+  const handleApplyDiscount = async (code?: string) => {
+    const codeToValidate = code || discountCode.trim()
+    
+    if (!codeToValidate) {
+      setDiscountError('Please enter a discount code')
+      return
+    }
+
+    setIsValidatingDiscount(true)
+    setDiscountError('')
+
+    const abortController = new AbortController()
+    const timeoutId = setTimeout(() => abortController.abort(), 5000) // 5 second timeout
+
+    try {
+      const { user } = useAuthStore.getState()
+      const productIds = items.map(item => item.product._id)
+      
+      const response = await api.post('/discounts/validate', {
+        code: codeToValidate.toUpperCase().trim(),
+        userId: user?.id || null,
+        cartTotal: subtotal,
+        productIds,
+      }, {
+        signal: abortController.signal,
+        timeout: 5000, // 5 second timeout
+      })
+      
+      clearTimeout(timeoutId)
+
+      // Check if validation was successful
+      if (response.data && response.data.valid === true) {
+        const discount = response.data.discount
+        const amount = discount.amount || 0
+        
+        setDiscountAmount(amount)
+        setDiscountApplied(true)
+        setAppliedDiscount(discount)
+        setDiscountError('')
+        setDiscountCode(codeToValidate.toUpperCase().trim())
+        
+        // Track discount code applied
+        analytics.discountCodeApplied(discount.code, amount)
+        
+        // Clear stored flash sale discount after successful application
+        sessionStorage.removeItem('flash_sale_discount')
+        sessionStorage.removeItem('flash_sale_id')
+        toast.success(`Discount code "${discount.code}" applied! You saved ${formatCurrency(amount)}`)
+      } else {
+        // Validation failed
+        const errorMessage = response.data?.message || 'Invalid discount code'
+        setDiscountError(errorMessage)
+        setDiscountAmount(0)
+        setDiscountApplied(false)
+        setAppliedDiscount(null)
+        toast.error(errorMessage, {
+          duration: 4000,
+        })
+      }
+    } catch (error: any) {
+      clearTimeout(timeoutId)
+      
+      if (error.name === 'AbortError' || error.code === 'ECONNABORTED') {
+        setDiscountError('Validation timeout. Please try again.')
+        toast.error('Validation took too long. Please try again.', {
+          duration: 3000,
+        })
+      } else {
+        setDiscountError(error.response?.data?.message || 'Failed to validate discount code')
+        if (error.response?.data?.message) {
+          toast.error(error.response.data.message, {
+            duration: 3000,
+          })
+        }
+      }
+      
+      setDiscountAmount(0)
+      setDiscountApplied(false)
+      setAppliedDiscount(null)
+    } finally {
+      setIsValidatingDiscount(false)
     }
   }
 
@@ -62,6 +326,9 @@ export default function CheckoutPage() {
     }
 
     setIsProcessing(true)
+    
+    // Track payment info added
+    analytics.addPaymentInfo(total)
 
     try {
       const orderData = {
@@ -106,9 +373,14 @@ export default function CheckoutPage() {
       }
 
       const response = await api.post('/orders', orderData)
+      const orderId = response.data._id
+      
+      // Track purchase conversion
+      analytics.purchase(orderId, total, items.length, discountAmount)
+      
       clearCart()
       toast.success('Order placed successfully!')
-      router.push(`/orders/${response.data._id}`)
+      router.push(`/orders/${orderId}`)
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to place order')
     } finally {
@@ -273,8 +545,6 @@ export default function CheckoutPage() {
                       onChange={handleChange}
                       className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
                     />
-          </div>
-
                   </div>
                 </div>
 
@@ -413,14 +683,78 @@ export default function CheckoutPage() {
                     ))}
                   </div>
 
+                  {/* Discount Code */}
+                  <div className="mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+                    {!discountApplied ? (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Discount Code"
+                          value={discountCode}
+                          onChange={(e) => setDiscountCode(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && handleApplyDiscount()}
+                          className="flex-1 px-4 py-2 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyDiscount}
+                          disabled={isValidatingDiscount}
+                          className="px-4 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          {isValidatingDiscount ? (
+                            <>
+                              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              Validating...
+                            </>
+                          ) : 'Apply'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                        <div>
+                          <p className="text-sm font-semibold text-green-700 dark:text-green-400">Discount Applied</p>
+                          <p className="text-xs text-green-600 dark:text-green-500">{discountCode}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDiscountApplied(false)
+                            setDiscountAmount(0)
+                            setDiscountCode('')
+                            setAppliedDiscount(null)
+                            setDiscountError('')
+                          }}
+                          className="text-xs text-green-600 dark:text-green-400 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                    {discountError && (
+                      <p className="text-xs text-red-600 dark:text-red-400 mt-1">{discountError}</p>
+                    )}
+                  </div>
+
                   <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-3 mb-6">
                     <div className="flex justify-between text-gray-700 dark:text-gray-300">
                       <span>Subtotal</span>
                       <span className="font-semibold">{formatCurrency(subtotal)}</span>
                     </div>
+                    {discountAmount > 0 && (
+                      <div className="flex justify-between text-green-600 dark:text-green-400">
+                        <span>Discount</span>
+                        <span className="font-semibold">-{formatCurrency(discountAmount)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-gray-700 dark:text-gray-300">
                       <span>Shipping</span>
-                      <span className="font-semibold">{formatCurrency(shipping)}</span>
+                      <span className="font-semibold">
+                        {shipping === 0 ? (
+                          <span className="text-green-600 dark:text-green-400">Free</span>
+                        ) : (
+                          formatCurrency(shipping)
+                        )}
+                      </span>
                     </div>
                     <div className="flex justify-between text-gray-700 dark:text-gray-300">
                       <span>Tax</span>

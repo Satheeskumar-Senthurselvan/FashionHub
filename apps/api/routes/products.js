@@ -60,9 +60,9 @@ router.get('/', cacheMiddleware(300000), optionalAuth, async (req, res) => {
     sortOptions[sort] = order === 'asc' ? 1 : -1;
 
     // Use lean() for better performance (returns plain JS objects)
-    // Use select() to only fetch needed fields
+    // Use select() to only fetch needed fields (including discount and variants)
     const products = await Product.find(query)
-      .select('name slug description shortDescription price compareAtPrice images category featured bestSeller newArrival status createdAt')
+      .select('name slug description shortDescription price compareAtPrice images category featured bestSeller newArrival status createdAt discount variants stock')
       .populate('category', 'name slug')
       .sort(sortOptions)
       .limit(Number(limit))
@@ -89,19 +89,19 @@ router.get('/', cacheMiddleware(300000), optionalAuth, async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const product = await Product.findById(req.params.id)
-      .populate('category', 'name slug')
-      .populate({
-        path: 'reviews',
-        populate: { path: 'user', select: 'name' },
-      });
+      .populate('category', 'name slug');
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    res.json(product);
+    // Convert to plain object to add reviews separately if needed
+    const productObj = product.toObject ? product.toObject() : product;
+    
+    res.json({ product: productObj });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Error fetching product:', error);
+    res.status(500).json({ message: error.message || 'Error fetching product' });
   }
 });
 
@@ -128,8 +128,41 @@ router.get('/slug/:slug', cacheMiddleware(600000), async (req, res) => {
 // Create product (Staff, Admin, Super Admin) - invalidate cache
 router.post('/', auth, staff, async (req, res) => {
   try {
+    // Clean up discount object - remove undefined values
+    if (req.body.discount) {
+      const discount = { ...req.body.discount }
+      Object.keys(discount).forEach(key => {
+        if (discount[key] === undefined) {
+          delete discount[key]
+        }
+      })
+      req.body.discount = discount
+      
+      // Ensure percentage is a number
+      if (discount.percentage !== undefined) {
+        discount.percentage = Number(discount.percentage) || 0
+      }
+      
+      // Ensure isActive is a boolean
+      if (discount.isActive !== undefined) {
+        discount.isActive = Boolean(discount.isActive)
+      }
+    }
+    
     const product = new Product(req.body);
     await product.save();
+    
+    // Populate category and ensure discount is included in response
+    await product.populate('category', 'name slug');
+    
+    // Log discount for debugging
+    if (req.body.discount) {
+      console.log('Creating product with discount:', {
+        productId: product._id,
+        discount: req.body.discount,
+        savedDiscount: product.discount
+      });
+    }
     
     // Log activity
     await logActivity({
@@ -143,14 +176,30 @@ router.post('/', auth, staff, async (req, res) => {
       userAgent: getUserAgent(req),
     });
     
-    // Invalidate product cache
+    // Invalidate all product-related caches
     invalidateCache('/api/products');
+    invalidateCache('products');
+    
     if (product.slug) {
       invalidateCache(`/api/products/slug/${product.slug}`);
+      invalidateCache(`products/slug/${product.slug}`);
     }
     
-    res.status(201).json(product);
+    // Clear cache completely to ensure fresh data
+    const { cache } = require('../utils/cache');
+    const stats = cache.getStats();
+    for (const key of stats.keys) {
+      if (key.includes('products') || key.includes('/api/products')) {
+        cache.delete(key);
+      }
+    }
+    
+    // Convert to plain object to ensure discount is included
+    const productObj = product.toObject ? product.toObject() : product;
+    
+    res.status(201).json(productObj);
   } catch (error) {
+    console.error('Error creating product:', error);
     res.status(400).json({ message: error.message });
   }
 });
@@ -234,11 +283,35 @@ router.put('/:id', auth, staff, async (req, res) => {
       }
     }
 
+    // Handle discount field - if undefined, don't update it (preserve existing)
+    const updateData = { ...req.body, updatedAt: Date.now() }
+    
+    // If discount is explicitly set to null/undefined, remove it
+    // Otherwise, preserve existing discount if not provided
+    if (req.body.discount === null || req.body.discount === undefined) {
+      // Only remove discount if explicitly set to null
+      if (req.body.hasOwnProperty('discount') && req.body.discount === null) {
+        updateData.discount = null
+      } else {
+        // Don't include discount in update if not provided
+        delete updateData.discount
+      }
+    }
+    
     const product = await Product.findByIdAndUpdate(
       req.params.id,
-      { ...req.body, updatedAt: Date.now() },
+      updateData,
       { new: true, runValidators: true }
-    );
+    ).populate('category', 'name slug');
+    
+    // Log discount for debugging
+    if (req.body.discount) {
+      console.log('Updating product with discount:', {
+        productId: req.params.id,
+        discount: req.body.discount,
+        savedProduct: product.discount
+      });
+    }
     
     // Log activity
     await logActivity({
@@ -252,13 +325,32 @@ router.put('/:id', auth, staff, async (req, res) => {
       userAgent: getUserAgent(req),
     });
     
-    // Invalidate product cache
+    // Invalidate all product-related caches
+    // Clear all product list caches (with any query params)
     invalidateCache('/api/products');
+    invalidateCache('products');
+    
+    // Clear single product cache
+    invalidateCache(`/api/products/${req.params.id}`);
+    invalidateCache(`products/${req.params.id}`);
+    
+    // Clear slug-based caches
     if (product.slug) {
       invalidateCache(`/api/products/slug/${product.slug}`);
+      invalidateCache(`products/slug/${product.slug}`);
     }
-    if (oldProduct && oldProduct.slug) {
+    if (oldProduct && oldProduct.slug && oldProduct.slug !== product.slug) {
       invalidateCache(`/api/products/slug/${oldProduct.slug}`);
+      invalidateCache(`products/slug/${oldProduct.slug}`);
+    }
+    
+    // Clear cache completely to ensure fresh data
+    const { cache } = require('../utils/cache');
+    const stats = cache.getStats();
+    for (const key of stats.keys) {
+      if (key.includes('products') || key.includes('/api/products')) {
+        cache.delete(key);
+      }
     }
     
     res.json(product);
@@ -307,10 +399,22 @@ router.delete('/:id', auth, staff, async (req, res) => {
       userAgent: getUserAgent(req),
     });
     
-    // Invalidate product cache
+    // Invalidate all product-related caches
     invalidateCache('/api/products');
+    invalidateCache('products');
+    
     if (productSlug) {
       invalidateCache(`/api/products/slug/${productSlug}`);
+      invalidateCache(`products/slug/${productSlug}`);
+    }
+    
+    // Clear cache completely to ensure fresh data
+    const { cache } = require('../utils/cache');
+    const stats = cache.getStats();
+    for (const key of stats.keys) {
+      if (key.includes('products') || key.includes('/api/products')) {
+        cache.delete(key);
+      }
     }
     
     res.json({ message: 'Product deleted' });

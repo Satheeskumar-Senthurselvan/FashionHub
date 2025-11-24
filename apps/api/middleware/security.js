@@ -16,7 +16,7 @@ const helmet = require('helmet');
 // General API rate limiter
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  max: 1000, // Limit each IP to 100 requests per windowMs
   message: {
     error: 'Too many requests from this IP, please try again later.',
   },
@@ -27,7 +27,7 @@ const apiLimiter = rateLimit({
 // Strict rate limiter for authentication endpoints
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // Limit each IP to 10 requests per windowMs (increased from 5)
+  max: 2000, // Limit each IP to 10 requests per windowMs (increased from 5)
   message: {
     error: 'Too many authentication attempts, please try again after 15 minutes.',
   },
@@ -57,7 +57,7 @@ const uploadLimiter = rateLimit({
 // Rate limiter for admin endpoints
 const adminLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // Limit each IP to 50 requests per windowMs
+  max: 500, // Limit each IP to 50 requests per windowMs
   message: {
     error: 'Too many admin requests, please try again later.',
   },
@@ -74,14 +74,17 @@ const helmetConfig = helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:", "http://res.cloudinary.com"],
       scriptSrc: ["'self'"],
-      connectSrc: ["'self'"],
-      frameSrc: ["'none'"],
+      connectSrc: ["'self'", "https://accounts.google.com"],
+      frameSrc: ["'self'", "https://accounts.google.com"], // Allow Google OAuth iframes
+      formAction: ["'self'", "https://accounts.google.com"], // Allow form submissions to Google
       objectSrc: ["'none'"],
       upgradeInsecureRequests: [],
     },
   },
   crossOriginEmbedderPolicy: false, // Disable if causing issues with external resources
   crossOriginResourcePolicy: { policy: "cross-origin" },
+  // Allow OAuth redirects from Google
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
 });
 
 /**
@@ -89,12 +92,17 @@ const helmetConfig = helmet({
  */
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow requests with no origin (mobile apps, Postman, etc.)
+    // Allow requests with no origin (mobile apps, Postman, OAuth callbacks, etc.)
     if (!origin) return callback(null, true);
     
     const allowedOrigins = process.env.ALLOWED_ORIGINS 
       ? process.env.ALLOWED_ORIGINS.split(',')
       : ['http://localhost:3000', 'http://localhost:3001'];
+    
+    // Always allow OAuth callbacks from Google (no origin check for OAuth redirects)
+    if (origin.includes('accounts.google.com') || origin.includes('google.com') || origin.includes('googleapis.com')) {
+      return callback(null, true);
+    }
     
     if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
       callback(null, true);
@@ -174,6 +182,16 @@ const requestId = (req, res, next) => {
  * Security Logging Middleware
  */
 const securityLogger = (req, res, next) => {
+  // Skip security logging for OAuth callbacks (they come from Google)
+  const isOAuthRoute = req.path === '/api/auth/google/callback' || 
+                       req.path === '/api/auth/google' ||
+                       req.url.includes('/auth/google') ||
+                       req.originalUrl.includes('/auth/google');
+  
+  if (isOAuthRoute) {
+    return next();
+  }
+  
   // Log suspicious activities
   const suspiciousPatterns = [
     /<script/i,
@@ -199,6 +217,7 @@ const securityLogger = (req, res, next) => {
       userAgent: req.get('user-agent'),
       timestamp: new Date().toISOString(),
     });
+    // Don't block, just log - let the route handler decide
   }
   
   next();

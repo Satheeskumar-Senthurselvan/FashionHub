@@ -10,7 +10,53 @@ const router = express.Router()
 // IMPORTANT: Delete route must be defined AFTER other specific routes
 // to avoid route conflicts. Wildcard route (*) matches everything.
 
-// Upload single image
+// Upload profile image (for regular users - only requires auth)
+router.post('/profile', auth, (req, res) => {
+  uploadSingle(req, res, async (err) => {
+    if (err) {
+      console.error('Multer error:', err)
+      return res.status(400).json({ message: err.message })
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' })
+    }
+
+    try {
+      // Force folder to 'profiles' for security
+      const folder = 'profiles'
+      // Upload to Cloudinary
+      const result = await uploadImage(req.file, folder)
+      
+      // Delete local file after upload
+      if (fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path)
+      }
+
+      res.json({
+        success: true,
+        image: {
+          url: result.url,
+          public_id: result.public_id,
+          width: result.width,
+          height: result.height,
+        }
+      })
+    } catch (error) {
+      console.error('Upload error:', error)
+      // Delete local file on error
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path)
+      }
+      res.status(500).json({ 
+        message: error.message || 'Failed to upload image',
+        error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      })
+    }
+  })
+})
+
+// Upload single image (admin only)
 router.post('/single', auth, admin, (req, res) => {
   uploadSingle(req, res, async (err) => {
     if (err) {

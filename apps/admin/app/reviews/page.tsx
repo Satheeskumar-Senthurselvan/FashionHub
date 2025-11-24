@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
-import { Check, X, Star } from 'lucide-react'
+import { Check, X, Star, Plus, XCircle } from 'lucide-react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
@@ -16,6 +16,18 @@ export default function AdminReviewsPage() {
   const [filterStatus, setFilterStatus] = useState('all')
   const [loading, setLoading] = useState(true)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [products, setProducts] = useState<any[]>([])
+  const [users, setUsers] = useState<any[]>([])
+  const [newReview, setNewReview] = useState({
+    product: '',
+    user: '',
+    rating: 5,
+    title: '',
+    comment: '',
+    status: 'approved'
+  })
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     if (!isAuthenticated() || !isAdmin()) {
@@ -23,7 +35,27 @@ export default function AdminReviewsPage() {
       return
     }
     fetchReviews()
+    fetchProducts()
+    fetchUsers()
   }, [])
+
+  const fetchProducts = async () => {
+    try {
+      const response = await api.get('/products?limit=1000')
+      setProducts(response.data?.products || response.data || [])
+    } catch (error) {
+      console.error('Error fetching products:', error)
+    }
+  }
+
+  const fetchUsers = async () => {
+    try {
+      const response = await api.get('/users')
+      setUsers(response.data?.users || response.data || [])
+    } catch (error) {
+      console.error('Error fetching users:', error)
+    }
+  }
 
   const fetchReviews = async () => {
     setLoading(true)
@@ -50,20 +82,69 @@ export default function AdminReviewsPage() {
     }
   }
 
+  const createReview = async () => {
+    if (!newReview.product || !newReview.user || !newReview.comment.trim()) {
+      toast.error('Please fill in all required fields (Product, Customer, and Comment)')
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const reviewData: any = {
+        product: newReview.product,
+        user: newReview.user,
+        rating: newReview.rating,
+        comment: newReview.comment,
+        status: newReview.status,
+      }
+
+      if (newReview.title) {
+        reviewData.title = newReview.title
+      }
+
+      await api.post('/reviews/admin', reviewData)
+      toast.success('Review created successfully')
+      setShowAddModal(false)
+      setNewReview({
+        product: '',
+        user: '',
+        rating: 5,
+        title: '',
+        comment: '',
+        status: 'approved'
+      })
+      fetchReviews()
+    } catch (error: any) {
+      console.error('Error creating review:', error)
+      toast.error(error.response?.data?.message || 'Failed to create review')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   const filteredReviews = filterStatus === 'all'
     ? reviews
     : reviews.filter(r => r.status === filterStatus)
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
-          <Star className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
+            <Star className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+          </div>
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Review Management</h1>
+            <p className="text-gray-600 dark:text-gray-400">Moderate and manage product reviews</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Review Management</h1>
-          <p className="text-gray-600 dark:text-gray-400">Moderate and manage product reviews</p>
-        </div>
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+        >
+          <Plus size={20} />
+          Add Review
+        </button>
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
@@ -168,6 +249,160 @@ export default function AdminReviewsPage() {
             </div>
           </motion.div>
         ))}
+        </div>
+      )}
+
+      {/* Add Review Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+          >
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Add New Review</h2>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              >
+                <XCircle className="w-6 h-6 text-gray-500" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Product *
+                </label>
+                <select
+                  value={newReview.product}
+                  onChange={(e) => setNewReview({ ...newReview, product: e.target.value })}
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                >
+                  <option value="">Select a product</option>
+                  {products.map((product) => (
+                    <option key={product._id} value={product._id}>
+                      {product.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Customer *
+                </label>
+                <select
+                  value={newReview.user}
+                  onChange={(e) => setNewReview({ ...newReview, user: e.target.value })}
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                  required
+                >
+                  <option value="">Select a customer</option>
+                  {users.map((user) => (
+                    <option key={user._id} value={user._id}>
+                      {user.name} {user.email ? `(${user.email})` : ''}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                  Select a customer from your user list. If the customer doesn't exist, create them in Users first.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Rating *
+                </label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((rating) => (
+                    <button
+                      key={rating}
+                      type="button"
+                      onClick={() => setNewReview({ ...newReview, rating })}
+                      className={`p-2 rounded-lg transition-all ${
+                        newReview.rating >= rating
+                          ? 'text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20'
+                          : 'text-gray-300 hover:text-yellow-300'
+                      }`}
+                    >
+                      <Star
+                        size={32}
+                        className={newReview.rating >= rating ? 'fill-current' : ''}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Review Title (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={newReview.title}
+                  onChange={(e) => setNewReview({ ...newReview, title: e.target.value })}
+                  placeholder="Enter review title"
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Review Comment *
+                </label>
+                <textarea
+                  value={newReview.comment}
+                  onChange={(e) => setNewReview({ ...newReview, comment: e.target.value })}
+                  placeholder="Enter customer review comment"
+                  rows={4}
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Status *
+                </label>
+                <select
+                  value={newReview.status}
+                  onChange={(e) => setNewReview({ ...newReview, status: e.target.value })}
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                >
+                  <option value="approved">Approved (Show immediately)</option>
+                  <option value="pending">Pending (Requires approval)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-4">
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={createReview}
+                disabled={isSubmitting}
+                className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {isSubmitting ? (
+                  <>
+                    <LoadingSpinner size="sm" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus size={20} />
+                    Create Review
+                  </>
+                )}
+              </button>
+            </div>
+          </motion.div>
         </div>
       )}
     </div>

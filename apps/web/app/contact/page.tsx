@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { LoadingButton } from '@clothing-shop/ui'
@@ -23,6 +23,8 @@ import {
   Headphones,
   HelpCircle
 } from 'lucide-react'
+import Testimonials from '@/components/home/Testimonials'
+import { api } from '@clothing-shop/utils'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -39,7 +41,15 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 }
 }
 
-const contactMethods = [
+// Icon mapping for dynamic content
+const iconMap: { [key: string]: any } = {
+  Mail: MailIcon,
+  Phone: PhoneIcon,
+  MapPin: MapPinIcon,
+  Clock: Clock,
+}
+
+const defaultContactMethods = [
   {
     icon: MailIcon,
     title: 'Email Us',
@@ -85,7 +95,7 @@ const socialLinks = [
   { icon: Youtube, name: 'YouTube', url: '#', color: 'bg-red-600' },
 ]
 
-const faqs = [
+const defaultFaqs = [
   {
     question: 'How can I track my order?',
     answer: 'Once your order is shipped, you\'ll receive a tracking number via email. You can use this number to track your package on our website or the carrier\'s website.'
@@ -105,6 +115,7 @@ const faqs = [
 ]
 
 export default function ContactPage() {
+  const [content, setContent] = useState<any>(null)
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -113,6 +124,100 @@ export default function ContactPage() {
   })
   const [isLoading, setIsLoading] = useState(false)
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null)
+
+  useEffect(() => {
+    const fetchContent = async () => {
+      try {
+        const response = await api.get('/content/contact-page')
+        if (response.data?.data) {
+          setContent(response.data.data)
+        }
+      } catch (error: any) {
+        // Silently handle 404s - use default content
+        if (error.response?.status !== 404) {
+          console.error('Error fetching contact page content:', error)
+        }
+      }
+    }
+    fetchContent()
+  }, [])
+
+  const heroContent = content?.hero || {
+    badge: 'Get in Touch',
+    title: 'We\'d Love to',
+    titleHighlight: 'Hear from You',
+    description: 'Have a question, feedback, or just want to say hello? We\'re here to help and would love to hear from you.',
+  }
+
+  // Helper function to clean and validate URLs
+  const cleanUrl = (url: string): string => {
+    if (!url) return '#'
+    
+    // Remove any whitespace
+    url = url.trim()
+    
+    // Check if URL is malformed (contains multiple http/https)
+    if (url.includes('https://') && url.split('https://').length > 2) {
+      // Extract the last valid URL
+      const parts = url.split('https://')
+      url = 'https://' + parts[parts.length - 1]
+    } else if (url.includes('http://') && url.split('http://').length > 2) {
+      const parts = url.split('http://')
+      url = 'http://' + parts[parts.length - 1]
+    }
+    
+    // If it already starts with http:// or https://, return as is
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url
+    }
+    
+    // If it starts with mailto: or tel:, return as is
+    if (url.startsWith('mailto:') || url.startsWith('tel:')) {
+      return url
+    }
+    
+    // Otherwise, assume it's a relative link or invalid
+    return url.startsWith('#') ? url : `#${url}`
+  }
+
+  const contactMethodsData = content?.contactMethods || defaultContactMethods
+  const contactMethods = contactMethodsData.map((method: any) => ({
+    ...method,
+    icon: iconMap[method.icon] || MailIcon,
+    color: method.color || 'bg-blue-500',
+    hoverColor: method.color?.replace('bg-', 'hover:bg-') || 'hover:bg-blue-600',
+    link: cleanUrl(method.link || '#')
+  }))
+
+  const formContent = content?.form || {
+    heading: 'Send Us a Message',
+    subheading: 'Fill out the form below and we\'ll get back to you as soon as possible',
+    helpTitle: 'Need Immediate Help?',
+    helpDescription: 'Our customer support team is available 24/7 to assist you with any questions or concerns.',
+    helpPhone: '+94 77 123 4567',
+  }
+
+  const mapContent = content?.map || {
+    address: '123 Fashion St, Colombo, Sri Lanka',
+    mapUrl: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d31465.03767266622!2d80.00782707374916!3d9.669956936817975!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3afe5418ed6c1b2b%3A0x7915bb4278791116!2sNallur%20Kandaswamy%20Devasthanam!5e0!3m2!1sen!2slk!4v1763812771369!5m2!1sen!2slk',
+    description: 'Visit us at our physical location. We\'re here to help you find the perfect outfit!',
+  }
+
+  const faqsContent = content?.faqs || {
+    heading: 'Frequently Asked Questions',
+    subheading: 'Quick answers to common questions',
+    items: defaultFaqs,
+  }
+
+  const socialContent = content?.social || {
+    heading: 'Follow Us on Social Media',
+    description: 'Stay connected with us for the latest fashion trends, exclusive offers, and style inspiration',
+  }
+
+  const ctaContent = content?.cta || {
+    heading: 'Still Have Questions?',
+    description: 'Don\'t hesitate to reach out. Our friendly team is always ready to help you find exactly what you\'re looking for.',
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -159,19 +264,19 @@ export default function ContactPage() {
               className="inline-block mb-6"
             >
               <span className="px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-semibold">
-                Get in Touch
+                {heroContent.badge}
               </span>
             </motion.div>
             
             <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-              We'd Love to
+              {heroContent.title}
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-pink-300">
-                Hear from You
+                {heroContent.titleHighlight}
               </span>
             </h1>
             
             <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-2xl mx-auto leading-relaxed">
-              Have a question, feedback, or just want to say hello? We're here to help and would love to hear from you.
+              {heroContent.description}
             </p>
           </motion.div>
         </div>
@@ -187,13 +292,16 @@ export default function ContactPage() {
             viewport={{ once: true }}
             className="grid md:grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            {contactMethods.map((method, index) => (
-              <motion.a
-                key={index}
-                href={method.link}
-                variants={itemVariants}
-                className="group p-6 bg-white dark:bg-gray-900 rounded-2xl shadow-lg hover:shadow-xl transition-all border-2 border-transparent hover:border-primary-200 dark:hover:border-primary-800"
-              >
+            {contactMethods.map((method, index) => {
+              const isExternalLink = method.link && !method.link.startsWith('#') && !method.link.startsWith('mailto:') && !method.link.startsWith('tel:')
+              return (
+                <motion.a
+                  key={index}
+                  href={method.link}
+                  {...(isExternalLink ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  variants={itemVariants}
+                  className="group p-6 bg-white dark:bg-gray-900 rounded-2xl shadow-lg hover:shadow-xl transition-all border-2 border-transparent hover:border-primary-200 dark:hover:border-primary-800"
+                >
                 <div className={`w-14 h-14 ${method.color} ${method.hoverColor} rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
                   <method.icon className="w-7 h-7 text-white" />
                 </div>
@@ -207,7 +315,8 @@ export default function ContactPage() {
                   {method.contact}
                 </p>
               </motion.a>
-            ))}
+              )
+            })}
           </motion.div>
         </div>
       </section>
@@ -223,11 +332,11 @@ export default function ContactPage() {
             className="text-center mb-16"
           >
             <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
-              Send Us a Message
+              {formContent.heading}
             </h2>
             <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
             <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Fill out the form below and we'll get back to you as soon as possible
+              {formContent.subheading}
             </p>
           </motion.div>
 
@@ -345,7 +454,7 @@ export default function ContactPage() {
                 </div>
                 <div className="w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700" style={{ height: '400px', position: 'relative' }}>
                   <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d31465.03767266622!2d80.00782707374916!3d9.669956936817975!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3afe5418ed6c1b2b%3A0x7915bb4278791116!2sNallur%20Kandaswamy%20Devasthanam!5e0!3m2!1sen!2slk!4v1763812771369!5m2!1sen!2slk"
+                    src={mapContent.mapUrl || 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d31465.03767266622!2d80.00782707374916!3d9.669956936817975!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3afe5418ed6c1b2b%3A0x7915bb4278791116!2sNallur%20Kandaswamy%20Devasthanam!5e0!3m2!1sen!2slk!4v1763812771369!5m2!1sen!2slk'}
                     width="100%"
                     height="100%"
                     style={{ border: 0, position: 'absolute', top: 0, left: 0 }}
@@ -358,10 +467,10 @@ export default function ContactPage() {
                 </div>
                 <div className="p-6">
                   <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                    Visit us at our physical location. We're here to help you find the perfect outfit!
+                    {mapContent.description}
                   </p>
                   <a
-                    href="https://www.google.com/maps/place/Nallur+Kandaswamy+Devasthanam"
+                    href={mapContent.mapUrl || 'https://www.google.com/maps'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 text-sm font-semibold transition-colors"
@@ -379,15 +488,15 @@ export default function ContactPage() {
                     <Headphones className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-gray-900 dark:text-white mb-2">Need Immediate Help?</h4>
+                    <h4 className="font-bold text-gray-900 dark:text-white mb-2">{formContent.helpTitle}</h4>
                     <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                      Our customer support team is available 24/7 to assist you with any questions or concerns.
+                      {formContent.helpDescription}
                     </p>
                     <a
-                      href="tel:+94771234567"
+                      href={`tel:${formContent.helpPhone.replace(/[^0-9+]/g, '')}`}
                       className="inline-flex items-center gap-2 text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 text-sm font-semibold transition-colors"
                     >
-                      Call Now: +94 77 123 4567
+                      Call Now: {formContent.helpPhone}
                       <PhoneIcon className="w-4 h-4" />
                     </a>
                   </div>
@@ -399,7 +508,7 @@ export default function ContactPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-20 bg-gray-50 dark:bg-gray-800">
+      <section id="faq" className="py-20 bg-gray-50 dark:bg-gray-800">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -413,16 +522,16 @@ export default function ContactPage() {
                 <HelpCircle className="w-8 h-8 text-primary-600 dark:text-primary-400" />
               </div>
               <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
-                Frequently Asked Questions
+                {faqsContent.heading}
               </h2>
               <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
               <p className="text-lg text-gray-600 dark:text-gray-400">
-                Quick answers to common questions
+                {faqsContent.subheading}
               </p>
             </div>
 
             <div className="space-y-4">
-              {faqs.map((faq, index) => (
+              {(faqsContent.items || []).map((faq: any, index: number) => (
                 <motion.div
                   key={index}
                   initial={{ opacity: 0, y: 20 }}
@@ -460,6 +569,13 @@ export default function ContactPage() {
         </div>
       </section>
 
+      {/* Testimonials Section */}
+      <section className="py-20 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
+        <div className="container mx-auto px-4">
+          <Testimonials />
+        </div>
+      </section>
+
       {/* Social Media Section */}
       <section className="py-20 container mx-auto px-4">
         <motion.div
@@ -470,11 +586,11 @@ export default function ContactPage() {
           className="max-w-4xl mx-auto text-center"
         >
           <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
-            Follow Us on Social Media
+            {socialContent.heading}
           </h2>
           <div className="w-24 h-1 bg-primary-600 mx-auto mb-8" />
           <p className="text-lg text-gray-600 dark:text-gray-400 mb-12 max-w-2xl mx-auto">
-            Stay connected with us for the latest fashion trends, exclusive offers, and style inspiration
+            {socialContent.description}
           </p>
 
           <motion.div
@@ -511,10 +627,10 @@ export default function ContactPage() {
             className="max-w-4xl mx-auto text-center"
           >
             <h2 className="text-4xl md:text-5xl font-bold mb-6">
-              Still Have Questions?
+              {ctaContent.heading}
             </h2>
             <p className="text-xl mb-8 text-white/90 max-w-2xl mx-auto">
-              Don't hesitate to reach out. Our friendly team is always ready to help you find exactly what you're looking for.
+              {ctaContent.description}
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <a

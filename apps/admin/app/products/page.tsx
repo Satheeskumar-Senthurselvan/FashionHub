@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore, formatCurrency } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
 import { motion } from 'framer-motion'
-import { Plus, Edit, Trash2, Search, X, ShoppingCart } from 'lucide-react'
+import { Plus, Edit, Trash2, Search, X, ShoppingCart, Package, ExternalLink } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Link from 'next/link'
 import { LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
 import { LoadingButton } from '@clothing-shop/ui'
 import ImageUpload from '@/components/ImageUpload'
+import DataTable, { Column } from '@/components/DataTable'
+import Image from 'next/image'
 
 export default function AdminProductsPage() {
   const router = useRouter()
@@ -19,7 +21,6 @@ export default function AdminProductsPage() {
   const [categories, setCategories] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [searchQuery, setSearchQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingProduct, setEditingProduct] = useState<any>(null)
 
@@ -34,7 +35,12 @@ export default function AdminProductsPage() {
 
   const fetchProducts = async () => {
     try {
-      const response = await api.get('/products')
+      // Add cache-busting parameter to ensure fresh data
+      const response = await api.get('/products', {
+        params: {
+          _t: Date.now(), // Timestamp to bypass cache
+        },
+      })
       setProducts(response.data.products || [])
     } catch (error) {
       console.error('Error fetching products:', error)
@@ -67,10 +73,135 @@ export default function AdminProductsPage() {
     }
   }
 
-  const filteredProducts = products.filter(p =>
-    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  )
+  const handleExport = () => {
+    const csv = [
+      ['Name', 'Category', 'Price', 'Status', 'Featured', 'Best Seller', 'New Arrival'].join(','),
+      ...products.map(product => [
+        `"${product.name}"`,
+        product.category?.name || 'N/A',
+        product.price,
+        product.status || 'active',
+        product.featured ? 'Yes' : 'No',
+        product.bestSeller ? 'Yes' : 'No',
+        product.newArrival ? 'Yes' : 'No'
+      ].join(','))
+    ].join('\n')
+    
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `products-${new Date().toISOString()}.csv`
+    a.click()
+    toast.success('Products exported successfully')
+  }
+
+  const productColumns: Column<any>[] = [
+    {
+      key: 'images',
+      label: 'Image',
+      render: (product) => (
+        <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700">
+          <Image
+            src={product.images?.[0]?.url || '/placeholder.jpg'}
+            alt={product.name}
+            fill
+            sizes="64px"
+            className="object-cover"
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'name',
+      label: 'Name',
+      sortable: true,
+      render: (product) => (
+        <div>
+          <a 
+            href={`http://localhost:3000/products/${product.slug || product._id}`} 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="font-medium text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex items-center gap-1 group"
+          >
+            {product.name}
+            <ExternalLink size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+          </a>
+          {product.slug && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-mono">{product.slug}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'category',
+      label: 'Category',
+      sortable: true,
+      render: (product) => (
+        <span className="text-sm text-gray-600 dark:text-gray-400">{product.category?.name || 'N/A'}</span>
+      ),
+    },
+    {
+      key: 'price',
+      label: 'Price',
+      sortable: true,
+      render: (product) => (
+        <div>
+          <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(product.price)}</span>
+          {product.discount?.isActive && product.discount?.percentage > 0 && (
+            <p className="text-xs text-green-600 dark:text-green-400">
+              {product.discount.percentage}% off
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      render: (product) => {
+        const status = product.status || 'active'
+        return (
+          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+            status === 'active' 
+              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' 
+              : status === 'inactive'
+              ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+              : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+          }`}>
+            {status.charAt(0).toUpperCase() + status.slice(1)}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'flags',
+      label: 'Flags',
+      render: (product) => (
+        <div className="flex flex-wrap gap-1.5">
+          {product.featured && (
+            <span className="px-2 py-0.5 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 rounded text-xs font-semibold">
+              ★ Featured
+            </span>
+          )}
+          {product.bestSeller && (
+            <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded text-xs font-semibold">
+              🔥 Best
+            </span>
+          )}
+          {product.newArrival && (
+            <span className="px-2 py-0.5 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded text-xs font-semibold">
+              NEW
+            </span>
+          )}
+          {!product.featured && !product.bestSeller && !product.newArrival && (
+            <span className="text-xs text-gray-400">-</span>
+          )}
+        </div>
+      ),
+    },
+  ]
 
   if (loading) {
     return (
@@ -111,21 +242,6 @@ export default function AdminProductsPage() {
         </button>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
-        <div className="flex gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-            <input
-              type="text"
-              placeholder="Search products by name, SKU, or description..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
-            />
-          </div>
-        </div>
-      </div>
-
       {showForm && (
         <ProductForm
           product={editingProduct}
@@ -134,77 +250,29 @@ export default function AdminProductsPage() {
             setShowForm(false)
             setEditingProduct(null)
           }}
-          onSuccess={() => {
+          onSuccess={async () => {
             setShowForm(false)
             setEditingProduct(null)
+            await new Promise(resolve => setTimeout(resolve, 300))
             fetchProducts()
           }}
         />
       )}
 
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div className="px-6 py-5 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Products ({filteredProducts.length})</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-900/50">
-              <tr>
-                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Image</th>
-                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Name</th>
-                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Category</th>
-                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Price</th>
-                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Status</th>
-                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Featured</th>
-                <th className="text-left p-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredProducts.map((product) => (
-                <tr key={product._id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                  <td className="p-4">
-                    <img
-                      src={product.images[0]?.url || '/placeholder.jpg'}
-                      alt={product.name}
-                      className="w-16 h-16 object-cover rounded-lg shadow-sm"
-                    />
-                  </td>
-                  <td className="p-4">
-                    <a 
-                      href={`http://localhost:3000/products/${product.slug || product._id}`} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="font-medium text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-                    >
-                      {product.name}
-                    </a>
-                  </td>
-                  <td className="p-4">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{product.category?.name || 'N/A'}</span>
-                  </td>
-                  <td className="p-4">
-                    <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(product.price)}</span>
-                  </td>
-                  <td className="p-4">
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                      (product.status || 'active') === 'active' 
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' 
-                        : (product.status || 'active') === 'inactive'
-                        ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
-                        : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
-                    }`}>
-                      {(product.status || 'active').charAt(0).toUpperCase() + (product.status || 'active').slice(1)}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex gap-2">
-                      {product.featured && <span className="px-2 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 rounded text-xs font-semibold">★ Featured</span>}
-                      {product.bestSeller && <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded text-xs font-semibold">🔥 Best</span>}
-                      {product.newArrival && <span className="px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded text-xs font-semibold">NEW</span>}
-                    </div>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex gap-2">
+      <DataTable
+        data={products}
+        columns={productColumns}
+        searchable={true}
+        searchPlaceholder="Search products by name, SKU, or description..."
+        exportable={true}
+        onExport={handleExport}
+        pagination={true}
+        pageSize={10}
+        loading={loading}
+        emptyMessage="No products found. Try adjusting your search criteria."
+        emptyIcon={<Package className="text-gray-400" size={48} />}
+        rowActions={(product) => (
+          <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => {
                           setEditingProduct(product)
@@ -227,75 +295,134 @@ export default function AdminProductsPage() {
                           <Trash2 size={18} />
                         )}
                       </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {filteredProducts.length === 0 && (
-            <div className="p-12 text-center">
-              <div className="flex flex-col items-center gap-3">
-                <Package className="text-gray-400" size={48} />
-                <p className="text-gray-500 dark:text-gray-400 font-medium">No products found</p>
-                <p className="text-sm text-gray-400 dark:text-gray-500">Try adjusting your search criteria</p>
-              </div>
             </div>
           )}
-        </div>
-      </div>
+      />
     </div>
   )
 }
 
 function ProductForm({ product, categories, onClose, onSuccess }: any) {
-  // Extract unique sizes and colors from variants
-  const getAvailableSizes = () => {
-    if (product?.variants && product.variants.length > 0) {
-      const sizes = product.variants.map((v: any) => v.size).filter(Boolean)
-      return [...new Set(sizes)]
-    }
-    return []
-  }
-
-  const getAvailableColors = () => {
-    if (product?.variants && product.variants.length > 0) {
-      const colors = product.variants.map((v: any) => v.color).filter(Boolean)
-      return [...new Set(colors)]
-    }
-    return []
-  }
-
+  const [fullProduct, setFullProduct] = useState<any>(null)
+  const [loadingProduct, setLoadingProduct] = useState(false)
   const [formData, setFormData] = useState({
-    name: product?.name || '',
-    slug: product?.slug || '',
-    description: product?.description || '',
-    shortDescription: product?.shortDescription || '',
-    price: product?.price || 0,
-    compareAtPrice: product?.compareAtPrice || '',
-    category: product?.category?._id || product?.category || '',
-    tags: product?.tags?.join(', ') || '',
-    featured: product?.featured || false,
-    bestSeller: product?.bestSeller || false,
-    newArrival: product?.newArrival || false,
-    status: product?.status || 'active',
-    images: product?.images || [],
-    variants: product?.variants || [],
+    name: '',
+    slug: '',
+    description: '',
+    shortDescription: '',
+    price: 0,
+    discountPercentage: 0,
+    discountStartDate: '',
+    discountEndDate: '',
+    discountActive: false,
+    category: '',
+    tags: '',
+    featured: false,
+    bestSeller: false,
+    newArrival: false,
+    status: 'active',
+    images: [],
+    variants: [],
   })
   
-  const [availableSizes, setAvailableSizes] = useState<string[]>(getAvailableSizes())
-  const [availableColors, setAvailableColors] = useState<string[]>(getAvailableColors())
+  const [availableSizes, setAvailableSizes] = useState<string[]>([])
+  const [availableColors, setAvailableColors] = useState<string[]>([])
   const [newSize, setNewSize] = useState('')
   const [newColor, setNewColor] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+
+  // Fetch full product data when editing
+  useEffect(() => {
+    const fetchFullProduct = async () => {
+      if (product?._id) {
+        setLoadingProduct(true)
+        try {
+          const response = await api.get(`/products/${product._id}`)
+          const fetchedProduct = response.data.product || response.data
+          setFullProduct(fetchedProduct)
+          
+          // Initialize form data with fetched product
+          setFormData({
+            name: fetchedProduct?.name || '',
+            slug: fetchedProduct?.slug || '',
+            description: fetchedProduct?.description || '',
+            shortDescription: fetchedProduct?.shortDescription || '',
+            price: fetchedProduct?.price || 0,
+            discountPercentage: fetchedProduct?.discount?.percentage || 0,
+            discountStartDate: fetchedProduct?.discount?.startDate 
+              ? new Date(fetchedProduct.discount.startDate).toISOString().split('T')[0] 
+              : '',
+            discountEndDate: fetchedProduct?.discount?.endDate 
+              ? new Date(fetchedProduct.discount.endDate).toISOString().split('T')[0] 
+              : '',
+            discountActive: fetchedProduct?.discount?.isActive || false,
+            category: fetchedProduct?.category?._id || fetchedProduct?.category || '',
+            tags: fetchedProduct?.tags?.join(', ') || '',
+            featured: fetchedProduct?.featured || false,
+            bestSeller: fetchedProduct?.bestSeller || false,
+            newArrival: fetchedProduct?.newArrival || false,
+            status: fetchedProduct?.status || 'active',
+            images: fetchedProduct?.images || [],
+            variants: fetchedProduct?.variants || [],
+          })
+
+          // Extract sizes and colors from variants
+          if (fetchedProduct?.variants && fetchedProduct.variants.length > 0) {
+            const sizes = fetchedProduct.variants.map((v: any) => v.size).filter(Boolean)
+            const colors = fetchedProduct.variants.map((v: any) => v.color).filter(Boolean)
+            setAvailableSizes([...new Set(sizes)])
+            setAvailableColors([...new Set(colors)])
+          }
+        } catch (error) {
+          console.error('Error fetching product:', error)
+          toast.error('Failed to load product data')
+        } finally {
+          setLoadingProduct(false)
+        }
+      } else {
+        // New product - reset form
+        setFormData({
+          name: '',
+          slug: '',
+          description: '',
+          shortDescription: '',
+          price: 0,
+          discountPercentage: 0,
+          discountStartDate: '',
+          discountEndDate: '',
+          discountActive: false,
+          category: '',
+          tags: '',
+          featured: false,
+          bestSeller: false,
+          newArrival: false,
+          status: 'active',
+          images: [],
+          variants: [],
+        })
+        setAvailableSizes([])
+        setAvailableColors([])
+      }
+    }
+
+    fetchFullProduct()
+  }, [product?._id])
 
   // Update sizes and colors when variants change
   useEffect(() => {
     if (formData.variants.length > 0) {
       const sizes = formData.variants.map((v: any) => v.size).filter(Boolean)
       const colors = formData.variants.map((v: any) => v.color).filter(Boolean)
-      setAvailableSizes([...new Set(sizes)])
-      setAvailableColors([...new Set(colors)])
+      const uniqueSizes = [...new Set(sizes)]
+      const uniqueColors = [...new Set(colors)]
+      
+      // Only update if there are changes to avoid unnecessary re-renders
+      if (JSON.stringify(uniqueSizes.sort()) !== JSON.stringify(availableSizes.sort())) {
+        setAvailableSizes(uniqueSizes)
+      }
+      if (JSON.stringify(uniqueColors.sort()) !== JSON.stringify(availableColors.sort())) {
+        setAvailableColors(uniqueColors)
+      }
     }
   }, [formData.variants])
 
@@ -373,14 +500,54 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
     setIsLoading(true)
 
     try {
+      // Build discount object properly - remove undefined values
+      let discountData = null
+      if (formData.discountActive && formData.discountPercentage > 0) {
+        discountData = {
+          percentage: Number(formData.discountPercentage) || 0,
+          isActive: true,
+        }
+        if (formData.discountStartDate) {
+          discountData.startDate = new Date(formData.discountStartDate)
+        }
+        if (formData.discountEndDate) {
+          discountData.endDate = new Date(formData.discountEndDate)
+        }
+      } else if (formData.discountPercentage > 0) {
+        // Keep discount data but set isActive to false
+        discountData = {
+          percentage: Number(formData.discountPercentage) || 0,
+          isActive: false,
+        }
+        if (formData.discountStartDate) {
+          discountData.startDate = new Date(formData.discountStartDate)
+        }
+        if (formData.discountEndDate) {
+          discountData.endDate = new Date(formData.discountEndDate)
+        }
+      }
+
       const data = {
         ...formData,
         tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
-        compareAtPrice: formData.compareAtPrice || undefined,
+        discount: discountData,
+      }
+      
+      // Remove undefined values to ensure clean data
+      Object.keys(data).forEach(key => {
+        if (data[key] === undefined) {
+          delete data[key]
+        }
+      })
+      
+      // Log discount data for debugging
+      if (discountData) {
+        console.log('Sending discount data:', discountData)
       }
 
-      if (product?._id) {
-        await api.put(`/products/${product._id}`, data)
+      if (fullProduct?._id || product?._id) {
+        const productId = fullProduct?._id || product?._id
+        await api.put(`/products/${productId}`, data)
         toast.success('Product updated')
       } else {
         await api.post('/products', data)
@@ -394,89 +561,125 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
     }
   }
 
+  if (loadingProduct) {
+    return (
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700 p-6 lg:p-8"
+        >
+          <div className="flex items-center justify-center py-12">
+            <LoadingSpinner size="lg" />
+            <span className="ml-3 text-gray-600 dark:text-gray-400">Loading product data...</span>
+          </div>
+        </motion.div>
+      </div>
+    )
+  }
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700"
+        className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700"
       >
-        <div className="p-6">
-          <h2 className="text-2xl font-bold mb-4">
-            {product ? 'Edit Product' : 'Add New Product'}
-          </h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+        <div className="p-6 lg:p-8">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
+                <ShoppingCart className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                {product ? 'Edit Product' : 'Add New Product'}
+              </h2>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5 text-gray-500" />
+            </button>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium mb-2">Name *</label>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Product Name *
+                </label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="input"
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                  placeholder="Enter product name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Slug *</label>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Slug *
+                </label>
                 <input
                   type="text"
                   required
                   value={formData.slug}
                   onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                  className="input"
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
                   placeholder="product-name"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Description *</label>
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                Description *
+              </label>
               <textarea
                 required
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                className="input"
+                className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all resize-none"
                 rows={4}
+                placeholder="Detailed product description"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Short Description</label>
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                Short Description
+              </label>
               <textarea
                 value={formData.shortDescription}
                 onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
-                className="input"
+                className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all resize-none"
                 rows={2}
+                placeholder="Brief product summary"
               />
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium mb-2">Price *</label>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Price (Rs.) *
+                </label>
                 <input
                   type="number"
                   step="0.01"
                   required
                   value={formData.price}
                   onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
-                  className="input"
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                  placeholder="0.00"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Compare At Price</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={formData.compareAtPrice}
-                  onChange={(e) => setFormData({ ...formData, compareAtPrice: e.target.value })}
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Category *</label>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Category *
+                </label>
                 <select
                   required
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="input"
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all cursor-pointer"
                 >
                   <option value="">Select category</option>
                   {categories.map((cat) => (
@@ -485,35 +688,116 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
                 </select>
               </div>
             </div>
+
+            {/* Discount Section */}
+            <div className="border-2 border-primary-200 dark:border-primary-800 rounded-xl p-6 bg-primary-50 dark:bg-primary-900/20">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                  <span className="text-primary-600 dark:text-primary-400 font-bold">%</span>
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Discount & Offers</h3>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                    Discount Percentage (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={formData.discountPercentage}
+                    onChange={(e) => setFormData({ ...formData, discountPercentage: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                    placeholder="0"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.discountActive}
+                      onChange={(e) => setFormData({ ...formData, discountActive: e.target.checked })}
+                      className="w-5 h-5 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                    />
+                    <span className="text-sm font-semibold text-gray-900 dark:text-white">Activate Discount</span>
+                  </label>
+                </div>
+              </div>
+
+              {formData.discountActive && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                      Discount Start Date
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.discountStartDate}
+                      onChange={(e) => setFormData({ ...formData, discountStartDate: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                      Discount End Date
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.discountEndDate}
+                      onChange={(e) => setFormData({ ...formData, discountEndDate: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {formData.discountPercentage > 0 && formData.price > 0 && (
+                <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                  <p className="text-sm text-gray-700 dark:text-gray-300">
+                    <span className="font-semibold">Discounted Price:</span>{' '}
+                    <span className="text-green-600 dark:text-green-400 font-bold text-lg">
+                      Rs. {((formData.price * (100 - formData.discountPercentage)) / 100).toFixed(2)}
+                    </span>
+                    {' '}(Save Rs. {(formData.price * formData.discountPercentage / 100).toFixed(2)})
+                  </p>
+                </div>
+              )}
+            </div>
+
             <div>
-              <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                Tags (comma separated)
+              </label>
               <input
                 type="text"
                 value={formData.tags}
                 onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                className="input"
+                className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
                 placeholder="tag1, tag2, tag3"
               />
             </div>
 
             {/* Product Sizes Section */}
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-              <label className="block text-sm font-medium mb-3">Product Sizes</label>
-              <div className="flex gap-2 mb-3">
+            <div className="border-2 border-gray-200 dark:border-gray-700 rounded-xl p-6 bg-gray-50 dark:bg-gray-900/30">
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-4">Product Sizes</label>
+              <div className="flex gap-3 mb-4">
                 <input
                   type="text"
                   value={newSize}
                   onChange={(e) => setNewSize(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSize())}
-                  className="input flex-1"
+                  className="flex-1 px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
                   placeholder="Add size (e.g., S, M, L, XL)"
                 />
                 <button
                   type="button"
                   onClick={addSize}
-                  className="px-4 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all"
+                  className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center"
                 >
-                  <Plus size={18} />
+                  <Plus size={20} />
                 </button>
               </div>
               {availableSizes.length > 0 && (
@@ -538,23 +822,23 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
             </div>
 
             {/* Product Colors Section */}
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-              <label className="block text-sm font-medium mb-3">Product Colors</label>
-              <div className="flex gap-2 mb-3">
+            <div className="border-2 border-gray-200 dark:border-gray-700 rounded-xl p-6 bg-gray-50 dark:bg-gray-900/30">
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-4">Product Colors</label>
+              <div className="flex gap-3 mb-4">
                 <input
                   type="text"
                   value={newColor}
                   onChange={(e) => setNewColor(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addColor())}
-                  className="input flex-1"
+                  className="flex-1 px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all"
                   placeholder="Add color (e.g., Red, Blue, Black)"
                 />
                 <button
                   type="button"
                   onClick={addColor}
-                  className="px-4 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all"
+                  className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center"
                 >
-                  <Plus size={18} />
+                  <Plus size={20} />
                 </button>
               </div>
               {availableColors.length > 0 && (
@@ -693,13 +977,15 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium mb-2">Status</label>
+                <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                  Status
+                </label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="input"
+                  className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all cursor-pointer"
                 >
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
@@ -708,46 +994,67 @@ function ProductForm({ product, categories, onClose, onSuccess }: any) {
               </div>
             </div>
             <div>
-              <ImageUpload
-                images={formData.images}
-                onChange={(images) => setFormData({ ...formData, images })}
-                multiple={true}
-                folder="products"
-                maxImages={10}
-              />
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
+                Product Images
+              </label>
+              <div className="border-2 border-gray-200 dark:border-gray-700 rounded-xl p-4">
+                <ImageUpload
+                  images={formData.images}
+                  onChange={(images) => setFormData({ ...formData, images })}
+                  multiple={true}
+                  folder="products"
+                  maxImages={10}
+                />
+              </div>
             </div>
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={formData.featured}
-                  onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                />
-                Featured
+            <div className="bg-gray-50 dark:bg-gray-900/50 rounded-xl p-6">
+              <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-4">
+                Product Flags
               </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={formData.bestSeller}
-                  onChange={(e) => setFormData({ ...formData, bestSeller: e.target.checked })}
-                />
-                Best Seller
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={formData.newArrival}
-                  onChange={(e) => setFormData({ ...formData, newArrival: e.target.checked })}
-                />
-                New Arrival
-              </label>
+              <div className="grid grid-cols-3 gap-4">
+                <label className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-2 border-gray-200 dark:border-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={formData.featured}
+                    onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
+                    className="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500 cursor-pointer"
+                  />
+                  <span className="font-semibold text-gray-900 dark:text-white">Featured</span>
+                </label>
+                <label className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-2 border-gray-200 dark:border-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={formData.bestSeller}
+                    onChange={(e) => setFormData({ ...formData, bestSeller: e.target.checked })}
+                    className="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500 cursor-pointer"
+                  />
+                  <span className="font-semibold text-gray-900 dark:text-white">Best Seller</span>
+                </label>
+                <label className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-2 border-gray-200 dark:border-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={formData.newArrival}
+                    onChange={(e) => setFormData({ ...formData, newArrival: e.target.checked })}
+                    className="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500 cursor-pointer"
+                  />
+                  <span className="font-semibold text-gray-900 dark:text-white">New Arrival</span>
+                </label>
+              </div>
             </div>
-            <div className="flex gap-4 justify-end">
-              <button type="button" onClick={onClose} className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all">
+            <div className="flex gap-4 justify-end pt-6 border-t border-gray-200 dark:border-gray-700">
+              <button 
+                type="button" 
+                onClick={onClose} 
+                className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all shadow-md hover:shadow-lg"
+              >
                 Cancel
               </button>
-              <LoadingButton type="submit" isLoading={isLoading}>
-                Save Product
+              <LoadingButton 
+                type="submit" 
+                isLoading={isLoading}
+                className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              >
+                {product ? 'Update Product' : 'Create Product'}
               </LoadingButton>
             </div>
           </form>

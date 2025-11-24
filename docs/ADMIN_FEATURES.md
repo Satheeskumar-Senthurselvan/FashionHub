@@ -44,7 +44,6 @@
 - ✅ Testimonials management
   - Add/edit customer testimonials with ratings
 - ✅ Integrations
-  - Spotify playlist URL configuration
   - Instagram feed configuration (placeholder)
 
 ### 7. Blog Management (`/admin/blog`)

@@ -1,9 +1,11 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { useRouter } from 'next/navigation'
+import { motion, AnimatePresence } from 'framer-motion'
 import { 
   LogOut, 
   Home, 
@@ -17,14 +19,68 @@ import {
   Mail, 
   Settings,
   Layout,
-  Activity
+  Activity,
+  TrendingUp,
+  Megaphone,
+  ChevronDown,
+  ChevronRight,
+  Save,
+  CreditCard,
+  Share2,
+  Shield
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
+interface NavItem {
+  href: string
+  label: string
+  icon: any
+  badge?: string | number
+}
+
+interface NavGroup {
+  id: string
+  label: string
+  icon: any
+  items: NavItem[]
+  defaultOpen?: boolean
+}
+
 export default function AdminSidebar() {
   const pathname = usePathname()
+  const searchParams = useSearchParams()
   const router = useRouter()
   const { logout, user, isSuperAdmin } = useAuthStore()
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
+
+  // Initialize expanded groups based on active pathname
+  useEffect(() => {
+    const groups = new Set<string>()
+    navGroups.forEach(group => {
+      const hasActiveItem = group.items.some(item => {
+        if (item.href === '/') return pathname === '/'
+        const hrefPath = item.href.split('?')[0]
+        const hrefTab = item.href.split('tab=')[1]
+        const currentTab = searchParams.get('tab')
+        if (pathname.startsWith(hrefPath)) {
+          // If href has a tab parameter, check if it matches
+          if (hrefTab && currentTab) {
+            return hrefTab === currentTab
+          }
+          // If href has tab but current doesn't, or vice versa, not active
+          if (hrefTab || currentTab) {
+            return false
+          }
+          return true
+        }
+        return false
+      })
+      if (hasActiveItem || group.defaultOpen) {
+        groups.add(group.id)
+      }
+    })
+    setExpandedGroups(groups)
+  }, [pathname, searchParams])
 
   const handleLogout = () => {
     logout()
@@ -32,19 +88,79 @@ export default function AdminSidebar() {
     router.push('/login')
   }
 
-  const navItems = [
-    { href: '/', label: 'Dashboard', icon: Home },
-    { href: '/products', label: 'Products', icon: Package },
-    { href: '/orders', label: 'Orders', icon: ShoppingCart },
-    { href: '/users', label: 'Users', icon: Users },
-    { href: '/categories', label: 'Categories', icon: FolderTree },
-    { href: '/content', label: 'Content', icon: Layout },
-    { href: '/blog', label: 'Blog', icon: FileText },
-    { href: '/reviews', label: 'Reviews', icon: Star },
-    { href: '/analytics', label: 'Analytics', icon: BarChart3 },
-    ...(isSuperAdmin() ? [{ href: '/activity-monitor', label: 'Activity Monitor', icon: Activity }] : []),
-    { href: '/newsletter', label: 'Newsletter', icon: Mail },
-    { href: '/settings', label: 'Settings', icon: Settings },
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(groupId)) {
+        newSet.delete(groupId)
+      } else {
+        newSet.add(groupId)
+      }
+      return newSet
+    })
+  }
+
+  const navGroups: NavGroup[] = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      icon: BarChart3,
+      defaultOpen: true,
+      items: [
+        { href: '/', label: 'Dashboard', icon: Home },
+        { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+      ],
+    },
+    {
+      id: 'ecommerce',
+      label: 'E-Commerce',
+      icon: ShoppingCart,
+      defaultOpen: true,
+      items: [
+        { href: '/products', label: 'Products', icon: Package },
+        { href: '/orders', label: 'Orders', icon: ShoppingCart },
+        { href: '/categories', label: 'Categories', icon: FolderTree },
+        { href: '/reviews', label: 'Reviews', icon: Star },
+      ],
+    },
+    {
+      id: 'content',
+      label: 'Content Management',
+      icon: FileText,
+      items: [
+        { href: '/content', label: 'Content', icon: Layout },
+        { href: '/blog', label: 'Blog', icon: FileText },
+        { href: '/newsletter', label: 'Newsletter', icon: Mail },
+      ],
+    },
+    {
+      id: 'marketing',
+      label: 'Marketing',
+      icon: TrendingUp,
+      items: [
+        { href: '/marketing', label: 'Marketing Dashboard', icon: TrendingUp },
+        { href: '/promotions', label: 'Promotions', icon: Megaphone },
+      ],
+    },
+    {
+      id: 'management',
+      label: 'Management',
+      icon: Users,
+      items: [
+        { href: '/users', label: 'Users', icon: Users },
+        ...(isSuperAdmin() ? [{ href: '/activity-monitor', label: 'Activity Monitor', icon: Activity }] : []),
+      ],
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: Settings,
+      defaultOpen: false,
+      items: [
+        { href: '/settings?tab=standard', label: 'Standard Settings', icon: Save },
+        { href: '/settings?tab=advanced', label: 'Advanced Settings', icon: Shield },
+      ],
+    },
   ]
 
   return (
@@ -67,30 +183,111 @@ export default function AdminSidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto p-4 space-y-2 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
-        {navItems.map((item, index) => {
-          const Icon = item.icon
-          const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
-          
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
+        {navGroups.map((group) => {
+          const GroupIcon = group.icon
+          const isExpanded = expandedGroups.has(group.id)
+          const hasActiveItem = group.items.some(item => {
+            if (item.href === '/') return pathname === '/'
+            return pathname.startsWith(item.href)
+          })
+
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`group flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 relative ${
-                isActive
-                  ? 'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg shadow-primary-500/30 font-semibold'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-primary-600 dark:hover:text-primary-400'
-              }`}
-            >
-              <Icon 
-                size={20} 
-                className={`transition-transform group-hover:scale-110 ${isActive ? 'text-white' : ''}`}
-              />
-              <span className="text-sm">{item.label}</span>
-              {isActive && (
-                <div className="absolute right-2 w-1.5 h-1.5 bg-white rounded-full"></div>
-              )}
-            </Link>
+            <div key={group.id} className="mb-2">
+              {/* Group Header */}
+              <button
+                onClick={() => toggleGroup(group.id)}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+                  hasActiveItem
+                    ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
+                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-gray-200'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <GroupIcon size={16} className="flex-shrink-0" />
+                  <span className="text-xs font-semibold uppercase tracking-wider">
+                    {group.label}
+                  </span>
+                </div>
+                {isExpanded ? (
+                  <ChevronDown size={14} className="transition-transform" />
+                ) : (
+                  <ChevronRight size={14} className="transition-transform" />
+                )}
+              </button>
+
+              {/* Group Items */}
+              <AnimatePresence>
+                {isExpanded && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="ml-2 mt-1 space-y-0.5 border-l-2 border-gray-200 dark:border-gray-700 pl-3 py-1">
+                      {group.items.map((item) => {
+                        const ItemIcon = item.icon
+                        let isActive = false
+                        if (item.href === '/') {
+                          isActive = pathname === '/'
+                        } else {
+                          const hrefPath = item.href.split('?')[0]
+                          const hrefTab = item.href.split('tab=')[1]
+                          const currentTab = searchParams.get('tab')
+                          
+                          if (pathname.startsWith(hrefPath)) {
+                            // If href has a tab parameter, check if it matches
+                            if (hrefTab && currentTab) {
+                              isActive = hrefTab === currentTab
+                            } else if (!hrefTab && !currentTab) {
+                              // Both don't have tab, just check path
+                              isActive = true
+                            } else {
+                              // One has tab, one doesn't - not active
+                              isActive = false
+                            }
+                          }
+                        }
+                        
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className={`group/item flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 relative ${
+                              isActive
+                                ? 'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-md shadow-primary-500/30 font-medium'
+                                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-primary-600 dark:hover:text-primary-400'
+                            }`}
+                          >
+                            <ItemIcon 
+                              size={18} 
+                              className={`transition-transform group-hover/item:scale-110 flex-shrink-0 ${
+                                isActive ? 'text-white' : ''
+                              }`}
+                            />
+                            <span className="text-sm flex-1">{item.label}</span>
+                            {item.badge && (
+                              <span className={`text-xs px-2 py-0.5 rounded-full ${
+                                isActive
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
+                              }`}>
+                                {item.badge}
+                              </span>
+                            )}
+                            {isActive && (
+                              <div className="absolute right-2 w-1.5 h-1.5 bg-white rounded-full"></div>
+                            )}
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           )
         })}
       </nav>

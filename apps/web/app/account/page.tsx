@@ -6,6 +6,7 @@ import { useAuthStore, formatCurrency } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   User,
   ShoppingBag,
@@ -151,12 +152,21 @@ export default function AccountPage() {
                   <div className="absolute inset-0 bg-black/10" />
                   <div className="relative flex items-center gap-4">
                     <div className="relative">
-                      <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-3xl font-bold border-4 border-white/30">
-                        {profile?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                      </div>
-                      <button className="absolute bottom-0 right-0 w-8 h-8 bg-white rounded-full flex items-center justify-center text-primary-600 hover:bg-gray-100 transition-all shadow-lg hover:scale-110">
-                        <Camera size={14} />
-                      </button>
+                      {profile?.profileImage ? (
+                        <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-white/30">
+                          <Image
+                            src={profile.profileImage}
+                            alt={profile?.name || 'Profile'}
+                            width={80}
+                            height={80}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-3xl font-bold border-4 border-white/30">
+                          {profile?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                        </div>
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-white text-lg truncate">
@@ -242,6 +252,28 @@ function ProfileTab({ profile, onUpdate }: { profile: any; onUpdate: () => void 
     dateOfBirth: profile?.dateOfBirth || '',
     gender: profile?.gender || '',
   })
+  const [profileImage, setProfileImage] = useState(profile?.profileImage || '')
+  const [uploadingImage, setUploadingImage] = useState(false)
+
+  // Helper function to format date for input field (YYYY-MM-DD)
+  const formatDateForInput = (date: any): string => {
+    if (!date) return ''
+    if (typeof date === 'string') {
+      // If it's already in YYYY-MM-DD format, return as is
+      if (date.match(/^\d{4}-\d{2}-\d{2}$/)) {
+        return date
+      }
+      // Otherwise, try to parse it
+      const parsed = new Date(date)
+      if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString().split('T')[0]
+      }
+    }
+    if (date instanceof Date) {
+      return date.toISOString().split('T')[0]
+    }
+    return ''
+  }
 
   useEffect(() => {
     if (profile) {
@@ -249,11 +281,49 @@ function ProfileTab({ profile, onUpdate }: { profile: any; onUpdate: () => void 
         name: profile.name || '',
         email: profile.email || '',
         phone: profile.phone || '',
-        dateOfBirth: profile.dateOfBirth || '',
+        dateOfBirth: formatDateForInput(profile.dateOfBirth),
         gender: profile.gender || '',
       })
+      setProfileImage(profile.profileImage || '')
     }
   }, [profile])
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file')
+      return
+    }
+
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB')
+      return
+    }
+
+    setUploadingImage(true)
+    try {
+      const formData = new FormData()
+      formData.append('image', file)
+
+      const response = await api.post('/upload/profile', formData)
+      const imageUrl = response.data.image.url
+
+      // Update profile with new image
+      await api.put('/users/profile', { profileImage: imageUrl })
+      setProfileImage(imageUrl)
+      toast.success('Profile image updated successfully!')
+      onUpdate() // Refresh profile data
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to upload image')
+    } finally {
+      setUploadingImage(false)
+      e.target.value = '' // Reset input
+    }
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -265,11 +335,24 @@ function ProfileTab({ profile, onUpdate }: { profile: any; onUpdate: () => void 
     e.preventDefault()
     setIsSaving(true)
     try {
-      await api.put('/users/profile', formData)
+      const response = await api.put('/users/profile', formData)
       toast.success('Profile updated successfully!')
-      onUpdate()
-    } catch (error) {
-      toast.error('Failed to update profile')
+      // Update local form data with response to show updated values immediately
+      if (response.data) {
+        setFormData({
+          name: response.data.name || '',
+          email: response.data.email || '',
+          phone: response.data.phone || '',
+          dateOfBirth: formatDateForInput(response.data.dateOfBirth),
+          gender: response.data.gender || '',
+        })
+        if (response.data.profileImage) {
+          setProfileImage(response.data.profileImage)
+        }
+      }
+      onUpdate() // Refresh profile data
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to update profile')
     } finally {
       setIsSaving(false)
     }
@@ -285,6 +368,54 @@ function ProfileTab({ profile, onUpdate }: { profile: any; onUpdate: () => void 
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Profile Information</h2>
             <p className="text-gray-600 dark:text-gray-400 text-sm">Update your personal information</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Profile Image Section */}
+      <div className="mb-8 pb-8 border-b border-gray-200 dark:border-gray-700">
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
+          Profile Image
+        </label>
+        <div className="flex items-center gap-6">
+          <div className="relative">
+            {profileImage ? (
+              <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-primary-200 dark:border-primary-800">
+                <Image
+                  src={profileImage}
+                  alt="Profile"
+                  width={96}
+                  height={96}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary-400 to-purple-500 flex items-center justify-center text-white text-3xl font-bold border-4 border-primary-200 dark:border-primary-800">
+                {formData.name?.charAt(0)?.toUpperCase() || 'U'}
+              </div>
+            )}
+            <label className="absolute bottom-0 right-0 w-10 h-10 bg-primary-600 hover:bg-primary-700 rounded-full flex items-center justify-center text-white cursor-pointer transition-all shadow-lg hover:scale-110">
+              {uploadingImage ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              ) : (
+                <Camera size={18} />
+              )}
+              <input
+                type="file"
+                className="hidden"
+                accept="image/*"
+                onChange={handleImageUpload}
+                disabled={uploadingImage}
+              />
+            </label>
+          </div>
+          <div>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+              Upload a profile picture
+            </p>
+            <p className="text-xs text-gray-500 dark:text-gray-500">
+              PNG, JPG, GIF up to 5MB
+            </p>
           </div>
         </div>
       </div>
@@ -602,12 +733,26 @@ function WishlistTab() {
             >
               <Link href={`/products/${product.slug || product._id}`}>
                 <div className="relative h-48 bg-gray-200 dark:bg-gray-700 overflow-hidden">
-                  {product.image && (
-                    <img
+                  {product.images && product.images.length > 0 ? (
+                    <Image
+                      src={product.images[0]?.url || product.images[0] || '/placeholder.jpg'}
+                      alt={product.name}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    />
+                  ) : product.image ? (
+                    <Image
                       src={product.image}
                       alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-700">
+                      <ShoppingBag className="w-12 h-12 text-gray-400" />
+                    </div>
                   )}
                 </div>
               </Link>
@@ -644,6 +789,7 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
   const [isEditing, setIsEditing] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [formData, setFormData] = useState({
     street: '',
     city: '',
@@ -654,10 +800,21 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
   })
 
   useEffect(() => {
-    if (profile?.address) {
-      setAddresses([profile.address])
+    fetchAddresses()
+  }, [])
+
+  const fetchAddresses = async () => {
+    setIsLoading(true)
+    try {
+      const response = await api.get('/users/addresses')
+      setAddresses(response.data || [])
+    } catch (error) {
+      console.error('Error fetching addresses:', error)
+      setAddresses([])
+    } finally {
+      setIsLoading(false)
     }
-  }, [profile])
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target
@@ -690,9 +847,10 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
         country: '',
         isDefault: false,
       })
-      onUpdate()
-    } catch (error) {
-      toast.error('Failed to save address')
+      fetchAddresses() // Refresh addresses list
+      onUpdate() // Also refresh profile
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to save address')
     } finally {
       setIsSaving(false)
     }
@@ -709,9 +867,10 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
     try {
       await api.delete(`/users/addresses/${id}`)
       toast.success('Address deleted successfully!')
-      onUpdate()
-    } catch (error) {
-      toast.error('Failed to delete address')
+      fetchAddresses() // Refresh addresses list
+      onUpdate() // Also refresh profile
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to delete address')
     }
   }
 
@@ -858,16 +1017,21 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
         </div>
       )}
 
-      <div className="grid md:grid-cols-2 gap-4">
-        {addresses.length === 0 ? (
-          <div className="col-span-2 text-center py-12">
-            <MapPin className="mx-auto text-gray-400 mb-4" size={48} />
-            <p className="text-gray-500 dark:text-gray-400">No addresses saved</p>
-          </div>
-        ) : (
-          addresses.map((address, index) => (
+      {isLoading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          {addresses.length === 0 ? (
+            <div className="col-span-2 text-center py-12">
+              <MapPin className="mx-auto text-gray-400 mb-4" size={48} />
+              <p className="text-gray-500 dark:text-gray-400">No addresses saved</p>
+            </div>
+          ) : (
+            addresses.map((address, index) => (
             <motion.div
-              key={index}
+              key={address._id || index}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               className="border border-gray-200 dark:border-gray-700 rounded-xl p-6 relative bg-white dark:bg-gray-800 hover:shadow-lg transition-all"
@@ -893,7 +1057,7 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
                   Edit
                 </button>
                 <button
-                  onClick={() => handleDelete(address._id || index)}
+                  onClick={() => handleDelete(address._id)}
                   className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                 >
                   <Trash2 size={16} />
@@ -901,9 +1065,10 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
                 </button>
               </div>
             </motion.div>
-          ))
-        )}
-      </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -911,6 +1076,75 @@ function AddressesTab({ profile, onUpdate }: { profile: any; onUpdate: () => voi
 // Payments Tab
 function PaymentsTab() {
   const [paymentMethods, setPaymentMethods] = useState<any[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isEditing, setIsEditing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [formData, setFormData] = useState({
+    type: 'card',
+    last4: '',
+    expMonth: '',
+    expYear: '',
+    isDefault: false,
+  })
+
+  useEffect(() => {
+    fetchPaymentMethods()
+  }, [])
+
+  const fetchPaymentMethods = async () => {
+    setIsLoading(true)
+    try {
+      const response = await api.get('/users/payment-methods')
+      setPaymentMethods(response.data || [])
+    } catch (error) {
+      console.error('Error fetching payment methods:', error)
+      setPaymentMethods([])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target
+    const checked = (e.target as HTMLInputElement).checked
+    setFormData({
+      ...formData,
+      [name]: type === 'checkbox' ? checked : value,
+    })
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSaving(true)
+    try {
+      await api.post('/users/payment-methods', formData)
+      toast.success('Payment method added successfully!')
+      setIsEditing(false)
+      setFormData({
+        type: 'card',
+        last4: '',
+        expMonth: '',
+        expYear: '',
+        isDefault: false,
+      })
+      fetchPaymentMethods()
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to add payment method')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this payment method?')) return
+    try {
+      await api.delete(`/users/payment-methods/${id}`)
+      toast.success('Payment method deleted successfully!')
+      fetchPaymentMethods()
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to delete payment method')
+    }
+  }
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 lg:p-8">
@@ -924,13 +1158,132 @@ function PaymentsTab() {
             <p className="text-gray-600 dark:text-gray-400 text-sm">Manage your payment options</p>
           </div>
         </div>
-        <button className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2">
+        <button
+          onClick={() => setIsEditing(true)}
+          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center gap-2"
+        >
           <Plus size={18} />
           Add Payment Method
         </button>
       </div>
 
-      {paymentMethods.length === 0 ? (
+      {isEditing && (
+        <div className="mb-6 p-6 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
+          <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Add New Payment Method</h3>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Card Type
+              </label>
+              <select
+                name="type"
+                value={formData.type}
+                onChange={handleChange}
+                className="input"
+                required
+              >
+                <option value="card">Credit/Debit Card</option>
+                <option value="paypal">PayPal</option>
+                <option value="bank">Bank Account</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Last 4 Digits
+              </label>
+              <input
+                type="text"
+                name="last4"
+                value={formData.last4}
+                onChange={handleChange}
+                className="input"
+                placeholder="1234"
+                maxLength={4}
+                pattern="[0-9]{4}"
+                required
+              />
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Expiry Month
+                </label>
+                <input
+                  type="text"
+                  name="expMonth"
+                  value={formData.expMonth}
+                  onChange={handleChange}
+                  className="input"
+                  placeholder="12"
+                  maxLength={2}
+                  pattern="[0-9]{1,2}"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Expiry Year
+                </label>
+                <input
+                  type="text"
+                  name="expYear"
+                  value={formData.expYear}
+                  onChange={handleChange}
+                  className="input"
+                  placeholder="2025"
+                  maxLength={4}
+                  pattern="[0-9]{4}"
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                name="isDefault"
+                checked={formData.isDefault}
+                onChange={handleChange}
+                className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                id="isDefaultPayment"
+              />
+              <label htmlFor="isDefaultPayment" className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                Set as default payment method
+              </label>
+            </div>
+            <div className="flex gap-3">
+              <LoadingButton
+                type="submit"
+                isLoading={isSaving}
+                className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              >
+                Add Payment Method
+              </LoadingButton>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditing(false)
+                  setFormData({
+                    type: 'card',
+                    last4: '',
+                    expMonth: '',
+                    expYear: '',
+                    isDefault: false,
+                  })
+                }}
+                className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+        </div>
+      ) : paymentMethods.length === 0 ? (
         <div className="text-center py-12">
           <CreditCard className="mx-auto text-gray-400 mb-4" size={48} />
           <p className="text-gray-500 dark:text-gray-400">No payment methods saved</p>
@@ -942,21 +1295,29 @@ function PaymentsTab() {
         <div className="space-y-4">
           {paymentMethods.map((method) => (
             <div
-              key={method.id}
-              className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 flex items-center justify-between"
+              key={method._id}
+              className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 flex items-center justify-between bg-white dark:bg-gray-800"
             >
               <div className="flex items-center gap-4">
                 <CreditCard size={24} className="text-gray-400" />
                 <div>
                   <p className="font-medium text-gray-900 dark:text-white">
-                    {method.type} •••• {method.last4}
+                    {method.type?.charAt(0).toUpperCase() + method.type?.slice(1)} •••• {method.last4}
+                    {method.isDefault && (
+                      <span className="ml-2 px-2 py-1 bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 text-xs font-medium rounded">
+                        Default
+                      </span>
+                    )}
                   </p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Expires {method.expMonth}/{method.expYear}
                   </p>
                 </div>
               </div>
-              <button className="text-red-600 hover:text-red-700">
+              <button
+                onClick={() => handleDelete(method._id)}
+                className="text-red-600 hover:text-red-700 p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+              >
                 <Trash2 size={18} />
               </button>
             </div>
@@ -1085,6 +1446,31 @@ function NotificationsTab() {
     newsletter: true,
   })
   const [isSaving, setIsSaving] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    fetchPreferences()
+  }, [])
+
+  const fetchPreferences = async () => {
+    setIsLoading(true)
+    try {
+      const response = await api.get('/users/notification-preferences')
+      if (response.data) {
+        setPreferences({
+          emailNotifications: response.data.emailNotifications ?? true,
+          smsNotifications: response.data.smsNotifications ?? false,
+          orderUpdates: response.data.orderUpdates ?? true,
+          promotions: response.data.promotions ?? true,
+          newsletter: response.data.newsletter ?? true,
+        })
+      }
+    } catch (error) {
+      console.error('Error fetching notification preferences:', error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   const handleToggle = (key: keyof typeof preferences) => {
     setPreferences({ ...preferences, [key]: !preferences[key] })
@@ -1095,8 +1481,8 @@ function NotificationsTab() {
     try {
       await api.put('/users/notification-preferences', preferences)
       toast.success('Notification preferences updated!')
-    } catch (error) {
-      toast.error('Failed to update preferences')
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to update preferences')
     } finally {
       setIsSaving(false)
     }
@@ -1116,14 +1502,19 @@ function NotificationsTab() {
         </div>
       </div>
 
-      <div className="space-y-6 max-w-2xl">
-        {[
-          { key: 'emailNotifications' as const, label: 'Email Notifications', desc: 'Receive updates via email' },
-          { key: 'smsNotifications' as const, label: 'SMS Notifications', desc: 'Receive updates via text message' },
-          { key: 'orderUpdates' as const, label: 'Order Updates', desc: 'Get notified about order status changes' },
-          { key: 'promotions' as const, label: 'Promotions & Offers', desc: 'Receive special offers and discounts' },
-          { key: 'newsletter' as const, label: 'Newsletter', desc: 'Subscribe to our monthly newsletter' },
-        ].map((item) => (
+      {isLoading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+        </div>
+      ) : (
+        <div className="space-y-6 max-w-2xl">
+          {[
+            { key: 'emailNotifications' as const, label: 'Email Notifications', desc: 'Receive updates via email' },
+            { key: 'smsNotifications' as const, label: 'SMS Notifications', desc: 'Receive updates via text message' },
+            { key: 'orderUpdates' as const, label: 'Order Updates', desc: 'Get notified about order status changes' },
+            { key: 'promotions' as const, label: 'Promotions & Offers', desc: 'Receive special offers and discounts' },
+            { key: 'newsletter' as const, label: 'Newsletter', desc: 'Subscribe to our monthly newsletter' },
+          ].map((item) => (
           <div key={item.key} className="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
             <div>
               <p className="font-medium text-gray-900 dark:text-white">{item.label}</p>
@@ -1144,18 +1535,19 @@ function NotificationsTab() {
               />
             </button>
           </div>
-        ))}
+          ))}
 
-        <div className="flex justify-end pt-6 border-t border-gray-200 dark:border-gray-700">
-          <LoadingButton 
-            onClick={handleSave} 
-            isLoading={isSaving} 
-            className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-          >
-            Save Preferences
-          </LoadingButton>
+          <div className="flex justify-end pt-6 border-t border-gray-200 dark:border-gray-700">
+            <LoadingButton 
+              onClick={handleSave} 
+              isLoading={isSaving} 
+              className="px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+            >
+              Save Preferences
+            </LoadingButton>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

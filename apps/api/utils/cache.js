@@ -126,7 +126,9 @@ const cacheMiddleware = (duration = 300000) => {
       return next();
     }
 
-    const key = cache.generateKey(req.path, {
+    // Use full URL path for cache key to ensure proper invalidation
+    const fullPath = req.originalUrl || req.path;
+    const key = cache.generateKey(fullPath, {
       ...req.query,
       ...req.params,
     });

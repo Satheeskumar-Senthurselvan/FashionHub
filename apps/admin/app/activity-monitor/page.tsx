@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
 import { api } from '@clothing-shop/utils'
@@ -36,29 +36,7 @@ export default function ActivityMonitorPage() {
   })
   const [stats, setStats] = useState<any>(null)
 
-  useEffect(() => {
-    if (!isAuthenticated() || !isSuperAdmin()) {
-      router.push('/login')
-      return
-    }
-    fetchActivities()
-    fetchStats()
-    
-    // Auto-refresh every 10 seconds if enabled
-    let interval: NodeJS.Timeout | null = null
-    if (autoRefresh) {
-      interval = setInterval(() => {
-        fetchActivities()
-        fetchStats()
-      }, 10000) // 10 seconds
-    }
-    
-    return () => {
-      if (interval) clearInterval(interval)
-    }
-  }, [autoRefresh, filters])
-
-  const fetchActivities = async () => {
+  const fetchActivities = useCallback(async () => {
     try {
       const params: any = {
         limit: 100,
@@ -106,16 +84,38 @@ export default function ActivityMonitorPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [filters.role, filters.action, filters.entityType, filters.dateRange])
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const response = await api.get('/activities/stats')
       setStats(response.data)
     } catch (error) {
       console.error('Error fetching stats:', error)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    if (!isAuthenticated() || !isSuperAdmin()) {
+      router.push('/login')
+      return
+    }
+    fetchActivities()
+    fetchStats()
+    
+    // Auto-refresh every 10 seconds if enabled
+    let interval: NodeJS.Timeout | null = null
+    if (autoRefresh) {
+      interval = setInterval(() => {
+        fetchActivities()
+        fetchStats()
+      }, 10000) // 10 seconds
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [autoRefresh, fetchActivities, fetchStats, isAuthenticated, isSuperAdmin, router])
 
   const getActivityIcon = (action: string) => {
     if (action.includes('created')) return <CheckCircle size={16} className="text-green-600" />
@@ -175,20 +175,20 @@ export default function ActivityMonitorPage() {
     toast.success('Activity log exported')
   }
 
-  if (loading && activities.length === 0) {
-    return (
-      <div className="space-y-8">
-        <TableSkeleton rows={10} columns={6} />
-      </div>
-    )
-  }
-
   // Group activities by user role for stats
   const activitiesByRole = {
     super_admin: activities.filter(a => a.user?.role === 'super_admin').length,
     admin: activities.filter(a => a.user?.role === 'admin').length,
     staff: activities.filter(a => a.user?.role === 'staff').length,
     customer: activities.filter(a => a.user?.role === 'customer').length,
+  }
+
+  if (loading && activities.length === 0) {
+    return (
+      <div className="space-y-8">
+        <TableSkeleton rows={10} columns={6} />
+      </div>
+    )
   }
 
   return (
@@ -201,8 +201,9 @@ export default function ActivityMonitorPage() {
           <div className="min-w-0">
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Activity Monitor</h1>
             <p className="text-gray-600 dark:text-gray-400">
-            Real-time tracking of all user activities across the platform
-          </p>
+              Real-time tracking of all user activities across the platform
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-3">
           <button

@@ -1,21 +1,26 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
+import { useCartStore } from '@clothing-shop/utils'
 import ProductGrid from '@/components/products/ProductGrid'
 import ProductFilters from '@/components/products/ProductFilters'
 import { ProductGridSkeleton } from '@clothing-shop/ui'
 import { motion } from 'framer-motion'
+import toast from 'react-hot-toast'
 import { 
   Grid3x3, 
   Filter, 
   Sparkles,
   ShoppingBag,
-  TrendingUp
+  TrendingUp,
+  Tag
 } from 'lucide-react'
 
 export default function ProductsPage() {
+  const router = useRouter()
   const searchParams = useSearchParams()
+  const setDiscountCode = useCartStore((state) => state.setDiscountCode)
   const [products, setProducts] = useState<any[]>([])
   const [categories, setCategories] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -27,6 +32,43 @@ export default function ProductsPage() {
     sort: 'createdAt',
     order: 'desc',
   })
+  
+  // Handle flash sale discount code from URL
+  useEffect(() => {
+    const promoCode = searchParams.get('promo')
+    const flashSaleId = searchParams.get('flash_sale')
+    
+    if (promoCode) {
+      // Store discount code in cart store
+      setDiscountCode(promoCode)
+      
+      // Show notification
+      toast.success(
+        `Flash sale discount ${promoCode} is ready! It will be applied at checkout.`,
+        {
+          duration: 5000,
+          icon: '🎉',
+          style: {
+            borderRadius: '10px',
+            background: '#333',
+            color: '#fff',
+          },
+        }
+      )
+      
+      // Clean URL (remove query params for cleaner URL)
+      if (flashSaleId) {
+        const newUrl = window.location.pathname + (searchParams.get('category') ? `?category=${searchParams.get('category')}` : '')
+        router.replace(newUrl, { scroll: false })
+      }
+    }
+    
+    // Check sessionStorage for flash sale discount
+    const storedDiscount = sessionStorage.getItem('flash_sale_discount')
+    if (storedDiscount && !promoCode) {
+      setDiscountCode(storedDiscount)
+    }
+  }, [searchParams, setDiscountCode, router])
 
   useEffect(() => {
     fetchCategories()
@@ -57,9 +99,22 @@ export default function ProductsPage() {
       if (filters.maxPrice) params.maxPrice = filters.maxPrice
       params.sort = filters.sort
       params.order = filters.order
+      // Add cache-busting parameter
+      params._t = Date.now()
 
       const response = await api.get('/products', { params })
-      setProducts(response.data.products || [])
+      const products = response.data.products || []
+      
+      // Debug: Log products with discounts
+      const productsWithDiscounts = products.filter((p: any) => p.discount?.isActive)
+      if (productsWithDiscounts.length > 0) {
+        console.log('Products with active discounts:', productsWithDiscounts.map((p: any) => ({
+          name: p.name,
+          discount: p.discount
+        })))
+      }
+      
+      setProducts(products)
     } catch (error) {
       console.error('Error fetching products:', error)
     } finally {
@@ -107,7 +162,7 @@ export default function ProductsPage() {
           <div className="absolute -bottom-8 left-1/2 w-72 h-72 bg-pink-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-4000" />
         </div>
         
-        <div className="relative container mx-auto px-4 py-20 md:py-24">
+        <div className="relative container mx-auto px-4 py-24 md:py-32">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -133,7 +188,7 @@ export default function ProductsPage() {
               </span>
             </h1>
             
-            <p className="text-xl md:text-2xl mb-4 text-white/90 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-2xl mx-auto leading-relaxed">
               Browse through our extensive range of fashion-forward products
             </p>
             

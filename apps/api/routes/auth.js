@@ -1,5 +1,6 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const passport = require('../utils/passport');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
 const { validateRegistration, validateLogin, normalizeGmailAddress } = require('../middleware/validation');
@@ -182,6 +183,82 @@ router.post('/login', validateLogin, async (req, res) => {
     });
   }
 });
+
+// Google OAuth Routes
+// Note: These routes should be accessible without additional auth middleware
+router.get('/google', (req, res, next) => {
+  passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
+});
+
+router.get('/google/callback', 
+  (req, res, next) => {
+    // Verify we have the authorization code
+    if (!req.query.code) {
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      return res.redirect(`${frontendUrl}/login?error=no_code`);
+    }
+    
+    passport.authenticate('google', { 
+      session: false, 
+      failureRedirect: false // Handle failure manually
+    }, (err, user, info) => {
+      if (err) {
+        console.error('[Google OAuth] Authentication error:', err.message);
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+        return res.redirect(`${frontendUrl}/login?error=google_auth_failed`);
+      }
+      if (!user) {
+        console.error('[Google OAuth] Authentication failed');
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+        return res.redirect(`${frontendUrl}/login?error=google_auth_failed`);
+      }
+      req.user = user;
+      next();
+    })(req, res, next);
+  },
+  async (req, res) => {
+    try {
+      const user = req.user;
+      
+      if (!user) {
+        throw new Error('User not found after authentication');
+      }
+      
+      // Generate token
+      const token = generateToken(user._id);
+
+      // Log login activity
+      await logActivity({
+        userId: user._id,
+        action: 'login',
+        entityType: 'auth',
+        description: `${user.name} (${user.role}) logged in via Google`,
+        metadata: {
+          email: user.email,
+          role: user.role,
+          method: 'google_oauth',
+        },
+        ipAddress: getClientIp(req),
+        userAgent: getUserAgent(req),
+      });
+
+      // Redirect to frontend with token
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      const redirectUrl = `${frontendUrl}/auth/callback?token=${token}&user=${encodeURIComponent(JSON.stringify({
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      }))}`;
+      
+      res.redirect(redirectUrl);
+    } catch (error) {
+      console.error('Google OAuth callback error:', error);
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      res.redirect(`${frontendUrl}/login?error=oauth_failed`);
+    }
+  }
+);
 
 // Get current user
 router.get('/me', auth, async (req, res) => {

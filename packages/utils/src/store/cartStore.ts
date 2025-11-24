@@ -10,18 +10,24 @@ interface CartItem {
 
 interface CartStore {
   items: CartItem[]
+  discountCode: string | null
   addItem: (item: CartItem) => void
   removeItem: (productId: string) => void
   updateQuantity: (productId: string, quantity: number) => void
   clearCart: () => void
   getTotal: () => number
   getItemCount: () => number
+  setDiscountCode: (code: string | null) => void
+  clearDiscountCode: () => void
 }
 
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
+      discountCode: null,
+      setDiscountCode: (code) => set({ discountCode: code }),
+      clearDiscountCode: () => set({ discountCode: null }),
       addItem: (item) => {
         const existingItem = get().items.find(
           (i) => i.product._id === item.product._id && 

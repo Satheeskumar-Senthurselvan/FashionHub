@@ -27,6 +27,21 @@ export default function ImageUpload({
     const files = e.target.files
     if (!files || files.length === 0) return
 
+    // For single image mode, replace existing image if one exists
+    if (!multiple && maxImages === 1 && images.length > 0) {
+      // Remove the old image first
+      const oldImage = images[0]
+      if (oldImage.public_id) {
+        try {
+          const encodedPublicId = encodeURIComponent(oldImage.public_id)
+          await api.delete(`/upload/${encodedPublicId}`)
+        } catch (error) {
+          // Continue even if deletion fails
+          console.error('Error deleting old image:', error)
+        }
+      }
+    }
+
     // Check if adding these files would exceed maxImages
     if (images.length + files.length > maxImages) {
       toast.error(`Maximum ${maxImages} images allowed`)
@@ -177,7 +192,7 @@ export default function ImageUpload({
           ))}
         </div>
 
-        {images.length < maxImages && (
+        {(images.length < maxImages || (!multiple && maxImages === 1)) && (
           <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
             <div className="flex flex-col items-center justify-center pt-5 pb-6">
               {uploading ? (
@@ -186,7 +201,13 @@ export default function ImageUpload({
                 <Upload className="w-8 h-8 text-gray-400 mb-2" />
               )}
               <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">
-                {uploading ? 'Uploading...' : multiple ? 'Click to upload images' : 'Click to upload image'}
+                {uploading 
+                  ? 'Uploading...' 
+                  : !multiple && maxImages === 1 && images.length > 0
+                    ? 'Click to replace image'
+                    : multiple 
+                      ? 'Click to upload images' 
+                      : 'Click to upload image'}
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 PNG, JPG, GIF, WEBP (MAX. 5MB)

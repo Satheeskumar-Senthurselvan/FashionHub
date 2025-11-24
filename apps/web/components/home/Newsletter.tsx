@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { api } from '@clothing-shop/utils'
 import { LoadingButton } from '@clothing-shop/ui'
 import { Mail, ArrowRight } from 'lucide-react'
+import { subscribeNewsletter } from '@/lib/email'
+import { analytics } from '@/lib/analytics'
 
 export default function Newsletter() {
   const [email, setEmail] = useState('')
@@ -16,10 +17,14 @@ export default function Newsletter() {
     setIsLoading(true)
 
     try {
-      // In a real app, this would call the newsletter API
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      toast.success('Successfully subscribed to newsletter!')
-      setEmail('')
+      const result = await subscribeNewsletter(email)
+      if (result.success) {
+        toast.success('Successfully subscribed to newsletter!')
+        setEmail('')
+        analytics.newsletterSubscribe(email)
+      } else {
+        toast.error(result.error || 'Failed to subscribe. Please try again.')
+      }
     } catch (error) {
       toast.error('Failed to subscribe. Please try again.')
     } finally {
