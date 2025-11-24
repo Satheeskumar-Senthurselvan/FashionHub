@@ -85,6 +85,7 @@ export default function BestSellers() {
                         src={product.images?.[0]?.url || '/placeholder.jpg'}
                         alt={product.name}
                         fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover group-hover:scale-110 transition-transform duration-500"
                       />
                       <div className="absolute top-4 left-4">

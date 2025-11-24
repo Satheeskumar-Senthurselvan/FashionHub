@@ -24,7 +24,7 @@ const connectionOptions = {
   
   // Write concern
   w: 'majority', // Wait for majority of replicas
-  j: true, // Journal writes
+  journal: true, // Journal writes (replaces deprecated 'j' option)
   
   // Read preference
   readPreference: 'primaryPreferred', // Prefer primary, fallback to secondary

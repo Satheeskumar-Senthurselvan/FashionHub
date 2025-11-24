@@ -350,6 +350,7 @@ export default function ProductDetailPage() {
                 src={product.images[selectedImage]?.url || '/placeholder.jpg'}
                 alt={product.name}
                 fill
+                sizes="(max-width: 768px) 100vw, 800px"
                 className="object-cover"
                 onClick={() => {
                   setLightboxIndex(selectedImage)
@@ -385,6 +386,7 @@ export default function ProductDetailPage() {
                       src={image.url}
                       alt={`${product.name} ${index + 1}`}
                       fill
+                      sizes="96px"
                       className="object-cover"
                     />
                   </button>

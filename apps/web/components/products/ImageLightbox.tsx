@@ -70,6 +70,7 @@ export default function ImageLightbox({ images, isOpen, initialIndex, onClose }:
                 src={images[currentIndex]?.url || '/placeholder.jpg'}
                 alt={`Image ${currentIndex + 1}`}
                 fill
+                sizes="100vw"
                 className="object-contain"
                 priority
               />
@@ -108,6 +109,7 @@ export default function ImageLightbox({ images, isOpen, initialIndex, onClose }:
                       src={img.url || '/placeholder.jpg'}
                       alt={`Thumbnail ${index + 1}`}
                       fill
+                      sizes="64px"
                       className="object-cover"
                     />
                   </button>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '@clothing-shop/utils'
@@ -51,18 +51,17 @@ export default function AdminSidebar() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const { logout, user, isSuperAdmin } = useAuthStore()
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-
-  // Initialize expanded groups based on active pathname
-  useEffect(() => {
-    const groups = new Set<string>()
-    navGroups.forEach(group => {
+  
+  // Helper function to compute expanded groups - memoized to avoid recreating on every render
+  const computeExpandedGroups = useCallback((currentPathname: string, currentSearchParams: URLSearchParams, groups: NavGroup[]): Set<string> => {
+    const groupsSet = new Set<string>()
+    groups.forEach(group => {
       const hasActiveItem = group.items.some(item => {
-        if (item.href === '/') return pathname === '/'
+        if (item.href === '/') return currentPathname === '/'
         const hrefPath = item.href.split('?')[0]
         const hrefTab = item.href.split('tab=')[1]
-        const currentTab = searchParams.get('tab')
-        if (pathname.startsWith(hrefPath)) {
+        const currentTab = currentSearchParams.get('tab')
+        if (currentPathname.startsWith(hrefPath)) {
           // If href has a tab parameter, check if it matches
           if (hrefTab && currentTab) {
             return hrefTab === currentTab
@@ -76,31 +75,14 @@ export default function AdminSidebar() {
         return false
       })
       if (hasActiveItem || group.defaultOpen) {
-        groups.add(group.id)
+        groupsSet.add(group.id)
       }
     })
-    setExpandedGroups(groups)
-  }, [pathname, searchParams])
+    return groupsSet
+  }, [])
 
-  const handleLogout = () => {
-    logout()
-    toast.success('Logged out successfully')
-    router.push('/login')
-  }
-
-  const toggleGroup = (groupId: string) => {
-    setExpandedGroups(prev => {
-      const newSet = new Set(prev)
-      if (newSet.has(groupId)) {
-        newSet.delete(groupId)
-      } else {
-        newSet.add(groupId)
-      }
-      return newSet
-    })
-  }
-
-  const navGroups: NavGroup[] = [
+  // Memoize navGroups to ensure consistency and avoid recreating on every render
+  const navGroups: NavGroup[] = useMemo(() => [
     {
       id: 'overview',
       label: 'Overview',
@@ -161,7 +143,48 @@ export default function AdminSidebar() {
         { href: '/settings?tab=advanced', label: 'Advanced Settings', icon: Shield },
       ],
     },
-  ]
+  ], [isSuperAdmin])
+
+  // Track if component is mounted to avoid hydration mismatch
+  const [mounted, setMounted] = useState(false)
+  
+  // Initialize expanded groups - use defaultOpen groups initially to match server
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => {
+    const defaultGroups = new Set<string>()
+    navGroups.forEach(group => {
+      if (group.defaultOpen) {
+        defaultGroups.add(group.id)
+      }
+    })
+    return defaultGroups
+  })
+
+  // Update expanded groups after mount and when pathname/searchParams change
+  useEffect(() => {
+    setMounted(true)
+    if (pathname && searchParams) {
+      const groups = computeExpandedGroups(pathname, searchParams, navGroups)
+      setExpandedGroups(groups)
+    }
+  }, [pathname, searchParams, navGroups, computeExpandedGroups])
+
+  const handleLogout = () => {
+    logout()
+    toast.success('Logged out successfully')
+    router.push('/login')
+  }
+
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(groupId)) {
+        newSet.delete(groupId)
+      } else {
+        newSet.add(groupId)
+      }
+      return newSet
+    })
+  }
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col z-40 shadow-lg">
@@ -189,7 +212,22 @@ export default function AdminSidebar() {
           const isExpanded = expandedGroups.has(group.id)
           const hasActiveItem = group.items.some(item => {
             if (item.href === '/') return pathname === '/'
-            return pathname.startsWith(item.href)
+            if (!mounted || !pathname) return false
+            const hrefPath = item.href.split('?')[0]
+            if (pathname.startsWith(hrefPath)) {
+              if (mounted && searchParams) {
+                const hrefTab = item.href.split('tab=')[1]
+                const currentTab = searchParams.get('tab')
+                if (hrefTab && currentTab) {
+                  return hrefTab === currentTab
+                } else if (!hrefTab && !currentTab) {
+                  return true
+                }
+                return false
+              }
+              return true
+            }
+            return false
           })
 
           return (
@@ -232,7 +270,7 @@ export default function AdminSidebar() {
                         let isActive = false
                         if (item.href === '/') {
                           isActive = pathname === '/'
-                        } else {
+                        } else if (mounted && pathname && searchParams) {
                           const hrefPath = item.href.split('?')[0]
                           const hrefTab = item.href.split('tab=')[1]
                           const currentTab = searchParams.get('tab')
@@ -249,6 +287,10 @@ export default function AdminSidebar() {
                               isActive = false
                             }
                           }
+                        } else if (pathname) {
+                          // Fallback for SSR: just check pathname match
+                          const hrefPath = item.href.split('?')[0]
+                          isActive = pathname.startsWith(hrefPath)
                         }
                         
                         return (
