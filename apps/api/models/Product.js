@@ -20,6 +20,20 @@ const productSchema = new mongoose.Schema({
     required: true,
   },
   compareAtPrice: Number,
+  discount: {
+    percentage: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
+    startDate: Date,
+    endDate: Date,
+    isActive: {
+      type: Boolean,
+      default: false,
+    },
+  },
   images: [{
     url: String,
     alt: String,
@@ -43,6 +57,10 @@ const productSchema = new mongoose.Schema({
   featured: {
     type: Boolean,
     default: false,
+  },
+  featuredOrder: {
+    type: Number,
+    default: 0,
   },
   bestSeller: {
     type: Boolean,

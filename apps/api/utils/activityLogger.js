@@ -23,8 +23,14 @@ const logActivity = async ({
   userAgent,
 }) => {
   try {
+    // Only log if userId is provided (skip system activities without user)
+    // For failed logins, we'll handle it differently
+    if (!userId && action !== 'login.failed') {
+      return; // Skip activities without user context
+    }
+    
     const activity = new Activity({
-      user: userId,
+      user: userId || null, // Allow null for failed login attempts
       action,
       entityType,
       entityId,

@@ -1,7 +1,41 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Facebook, Instagram, Twitter, Youtube } from 'lucide-react'
+import { api } from '@clothing-shop/utils'
 
 export default function Footer() {
+  const [socialMedia, setSocialMedia] = useState({
+    facebook: 'https://facebook.com',
+    instagram: 'https://instagram.com',
+    twitter: 'https://twitter.com',
+    youtube: 'https://youtube.com',
+  })
+
+  useEffect(() => {
+    fetchSocialMedia()
+  }, [])
+
+  const fetchSocialMedia = async () => {
+    try {
+      const response = await api.get('/content/site-settings')
+      if (response.data?.data?.socialMedia) {
+        const sm = response.data.data.socialMedia
+        setSocialMedia({
+          facebook: sm.facebook || 'https://facebook.com',
+          instagram: sm.instagram || 'https://instagram.com',
+          twitter: sm.twitter || 'https://twitter.com',
+          youtube: sm.youtube || 'https://youtube.com',
+        })
+      }
+    } catch (error: any) {
+      // Silently handle errors, use defaults
+      if (error.response?.status !== 404) {
+        console.error('Error fetching social media:', error)
+      }
+    }
+  }
   return (
     <footer className="bg-gray-900 text-gray-300 mt-auto">
       <div className="container mx-auto px-4 py-12">
@@ -57,7 +91,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/faq" className="hover:text-white transition-colors">
+                <Link href="/contact#faq" className="hover:text-white transition-colors">
                   FAQ
                 </Link>
               </li>
@@ -73,38 +107,50 @@ export default function Footer() {
           <div>
             <h3 className="text-white text-lg font-semibold mb-4">Follow Us</h3>
             <div className="flex space-x-4">
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                <Facebook size={24} />
-              </a>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                <Instagram size={24} />
-              </a>
-              <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                <Twitter size={24} />
-              </a>
-              <a
-                href="https://youtube.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                <Youtube size={24} />
-              </a>
+              {socialMedia.facebook && (
+                <a
+                  href={socialMedia.facebook.startsWith('http') ? socialMedia.facebook : `https://${socialMedia.facebook}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                  aria-label="Facebook"
+                >
+                  <Facebook size={24} />
+                </a>
+              )}
+              {socialMedia.instagram && (
+                <a
+                  href={socialMedia.instagram.startsWith('http') ? socialMedia.instagram : `https://${socialMedia.instagram}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                  aria-label="Instagram"
+                >
+                  <Instagram size={24} />
+                </a>
+              )}
+              {socialMedia.twitter && (
+                <a
+                  href={socialMedia.twitter.startsWith('http') ? socialMedia.twitter : `https://${socialMedia.twitter}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                  aria-label="Twitter"
+                >
+                  <Twitter size={24} />
+                </a>
+              )}
+              {socialMedia.youtube && (
+                <a
+                  href={socialMedia.youtube.startsWith('http') ? socialMedia.youtube : `https://${socialMedia.youtube}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                  aria-label="YouTube"
+                >
+                  <Youtube size={24} />
+                </a>
+              )}
             </div>
           </div>
         </div>

@@ -3,7 +3,7 @@ const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@clothing-shop/ui', '@clothing-shop/utils', '@clothing-shop/types'],
   images: {
-    domains: ['localhost', 'res.cloudinary.com', 'images.unsplash.com'],
+    domains: ['localhost', 'res.cloudinary.com', 'images.unsplash.com', 'lh3.googleusercontent.com'],
   },
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api',
@@ -50,8 +50,8 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: https: http://res.cloudinary.com https://maps.googleapis.com https://maps.gstatic.com",
-              "connect-src 'self' http://localhost:5001 https://api.cloudinary.com https://maps.googleapis.com",
-              "frame-src 'self' https://www.google.com https://maps.google.com https://www.google.com/maps",
+              "connect-src 'self' http://localhost:5001 https://api.cloudinary.com https://maps.googleapis.com https://accounts.google.com",
+              "frame-src 'self' https://www.google.com https://maps.google.com https://www.google.com/maps https://accounts.google.com",
               "frame-ancestors 'self'",
             ].join('; ')
           }

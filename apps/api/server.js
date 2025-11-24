@@ -26,9 +26,12 @@ app.set('trust proxy', 1);
 
 // Security Middleware (order matters!)
 app.use(helmetConfig); // Security headers
+
 app.use(require('cors')(corsOptions)); // CORS with whitelist
+
 app.use(requestId); // Request ID for tracking
 app.use(securityHeaders); // Additional security headers
+
 app.use(securityLogger); // Security logging
 app.use(requestSizeLimiter); // Request size limiting
 
@@ -41,13 +44,54 @@ app.use(mongoSanitize()); // Prevent NoSQL injection
 app.use(xss()); // Prevent XSS attacks
 app.use(hpp()); // Prevent HTTP Parameter Pollution
 
-// Rate limiting (apply to all routes)
-app.use('/api', apiLimiter);
+// Rate limiting (apply to all routes except OAuth callbacks)
+app.use('/api', (req, res, next) => {
+  // Skip rate limiting for OAuth callbacks (they come from Google's servers)
+  const isOAuthRoute = req.path === '/auth/google/callback' || 
+                       req.path === '/auth/google' ||
+                       req.url.includes('/auth/google') ||
+                       req.originalUrl.includes('/auth/google');
+  
+  if (isOAuthRoute) {
+    return next();
+  }
+  apiLimiter(req, res, next);
+});
 
 // Routes with specific rate limiting
 const { authLimiter, uploadLimiter, adminLimiter } = require('./middleware/security');
 
-app.use('/api/auth', authLimiter, require('./routes/auth'));
+// Initialize Passport for OAuth
+const passport = require('./utils/passport');
+app.use(passport.initialize());
+
+// OAuth routes need to be accessible without strict rate limiting
+// Create a custom limiter that's more lenient for OAuth
+const oauthLimiter = require('express-rate-limit')({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // More lenient for OAuth
+  message: { error: 'Too many OAuth requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Apply different rate limiting based on route
+app.use('/api/auth', (req, res, next) => {
+  const isOAuthRoute = req.path === '/google' || req.path === '/google/callback' || 
+                       req.url.includes('/google') || req.originalUrl.includes('/google');
+  
+  if (isOAuthRoute) {
+    // Use lenient rate limiting for OAuth
+    return oauthLimiter(req, res, (err) => {
+      if (err) {
+        return res.status(429).json({ error: 'Too many requests' });
+      }
+      next();
+    });
+  }
+  // Use strict rate limiting for other auth routes
+  return authLimiter(req, res, next);
+}, require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/orders', require('./routes/orders'));
@@ -58,6 +102,10 @@ app.use('/api/admin', adminLimiter, require('./routes/admin'));
 app.use('/api/content', require('./routes/content'));
 app.use('/api/upload', uploadLimiter, require('./routes/upload'));
 app.use('/api/activities', require('./routes/activities'));
+app.use('/api/discounts', require('./routes/discounts'));
+app.use('/api/promotions', require('./routes/promotions'));
+app.use('/api/settings', require('./routes/settings'));
+app.use('/api/email-campaigns', require('./routes/email-campaigns'));
 
 // Health check endpoint (no rate limiting)
 app.get('/health', async (req, res) => {

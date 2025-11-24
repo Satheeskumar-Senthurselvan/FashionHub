@@ -66,6 +66,31 @@ router.post('/', auth, validateReview, async (req, res) => {
   }
 });
 
+// Get approved reviews for testimonials (Public)
+router.get('/testimonials', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 10;
+    const reviews = await Review.find({
+      status: 'approved',
+      rating: { $gte: 4 }, // Only show 4+ star reviews
+    })
+      .populate('user', 'name email role')
+      .populate('product', 'name images')
+      .sort('-createdAt')
+      .limit(limit)
+      .lean();
+    
+    // Return reviews in a consistent format
+    res.json(reviews);
+  } catch (error) {
+    console.error('Error fetching testimonials:', error);
+    res.status(500).json({ 
+      error: 'Failed to fetch testimonials',
+      message: error.message,
+    });
+  }
+});
+
 // Get all reviews (Admin)
 router.get('/', auth, admin, async (req, res) => {
   try {
@@ -93,6 +118,54 @@ router.put('/:id', auth, admin, async (req, res) => {
     res.json(review);
   } catch (error) {
     res.status(400).json({ message: error.message });
+  }
+});
+
+// Create review as admin (Admin only - can create for any user/product)
+router.post('/admin', auth, admin, async (req, res) => {
+  try {
+    const { product, user, rating, title, comment, status } = req.body;
+
+    if (!product || !user || !comment || !rating) {
+      return res.status(400).json({ message: 'Product, user, comment, and rating are required' });
+    }
+
+    // Check if review already exists for this product/user combination
+    const existingReview = await Review.findOne({
+      product,
+      user,
+    });
+
+    if (existingReview) {
+      return res.status(400).json({ 
+        message: 'A review already exists for this product and user combination.' 
+      });
+    }
+
+    const review = new Review({
+      product,
+      user,
+      rating,
+      comment,
+      title: title || '',
+      status: status || 'approved',
+    });
+    
+    await review.save();
+    
+    // Populate for response
+    await review.populate('user', 'name email');
+    await review.populate('product', 'name');
+    
+    res.status(201).json({
+      ...review.toObject(),
+      message: 'Review created successfully',
+    });
+  } catch (error) {
+    console.error('Error creating review as admin:', error);
+    res.status(400).json({ 
+      message: error.message || 'Failed to create review',
+    });
   }
 });
 

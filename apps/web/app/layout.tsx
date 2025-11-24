@@ -6,6 +6,13 @@ import { Toaster } from 'react-hot-toast'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import StructuredData from '@/components/seo/StructuredData'
+import PromotionalBanners from '@/components/marketing/PromotionalBanners'
+import PopupPromotion from '@/components/marketing/PopupPromotion'
+import LiveVisitorCount from '@/components/marketing/LiveVisitorCount'
+import TrustBadges from '@/components/marketing/TrustBadges'
+import AbandonedCartTracker from '@/components/marketing/AbandonedCartTracker'
+import GoogleAnalytics from '@/components/analytics/GoogleAnalytics'
+import { SettingsProvider } from '@/components/marketing/SettingsProvider'
 import {
   generateOrganizationSchema,
   generateWebSiteSchema,
@@ -99,19 +106,54 @@ export default function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <body className={inter.className}>
+      <SettingsProvider>
+        <GoogleAnalytics />
         <StructuredData data={structuredData} />
         <ThemeProvider>
           <div className="flex flex-col min-h-screen">
+            <PromotionalBanners />
             <Header />
             <main className="flex-grow">
               {children}
             </main>
+            <TrustBadges />
             <Footer />
-          </div>
-          <Toaster position="top-right" />
-        </ThemeProvider>
-      </body>
+            <LiveVisitorCount />
+            <PopupPromotion />
+            <AbandonedCartTracker />
+        </div>
+        <Toaster 
+          position="top-right"
+          containerStyle={{
+            zIndex: 9999,
+          }}
+          toastOptions={{
+            duration: 4000,
+            style: {
+              background: '#333',
+              color: '#fff',
+              borderRadius: '10px',
+              padding: '16px',
+              zIndex: 9999,
+            },
+            success: {
+              iconTheme: {
+                primary: '#10b981',
+                secondary: '#fff',
+              },
+            },
+            error: {
+              iconTheme: {
+                primary: '#ef4444',
+                secondary: '#fff',
+              },
+            },
+          }}
+        />
+      </ThemeProvider>
+      </SettingsProvider>
+    </body>
     </html>
   )
 }

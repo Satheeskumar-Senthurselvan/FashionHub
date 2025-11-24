@@ -8,7 +8,7 @@ const contentSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['banner', 'section', 'testimonial', 'social', 'settings'],
+    enum: ['banner', 'section', 'testimonial', 'social', 'settings', 'page'],
     required: true,
   },
   data: mongoose.Schema.Types.Mixed,
