@@ -181,7 +181,7 @@ export default function AdminContentPage() {
             <p className="text-gray-600 dark:text-gray-400 mb-4">
               Add your Instagram posts to display on your website. Upload images and add links to your Instagram posts.
             </p>
-            <InstagramPostEditor posts={instagramPosts} onSave={(posts) => saveContent('instagram-feed', { posts })} />
+            <InstagramPostEditor posts={instagramPosts} onSave={(posts: any) => saveContent('instagram-feed', { posts })} />
           </div>
 
           {/* Facebook Posts */}
@@ -190,7 +190,7 @@ export default function AdminContentPage() {
             <p className="text-gray-600 dark:text-gray-400 mb-4">
               Add your Facebook posts to display on your website. Upload images and add links to your Facebook posts.
             </p>
-            <FacebookPostEditor posts={facebookPosts} onSave={(posts) => saveContent('facebook-feed', { posts })} />
+            <FacebookPostEditor posts={facebookPosts} onSave={(posts: any) => saveContent('facebook-feed', { posts })} />
           </div>
         </div>
       )}
@@ -200,13 +200,13 @@ export default function AdminContentPage() {
           {/* About Page */}
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 pb-3 border-b border-gray-200 dark:border-gray-700">About Page</h2>
-            <AboutPageEditor content={aboutContent} onSave={(data) => saveContent('about-page', data, 'page')} />
+            <AboutPageEditor content={aboutContent} onSave={(data: any) => saveContent('about-page', data, 'page')} />
           </div>
 
           {/* Contact Page */}
           <div className="border-t border-gray-200 dark:border-gray-700 pt-8">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 pb-3 border-b border-gray-200 dark:border-gray-700">Contact Page</h2>
-            <ContactPageEditor content={contactContent} onSave={(data) => saveContent('contact-page', data, 'page')} />
+            <ContactPageEditor content={contactContent} onSave={(data: any) => saveContent('contact-page', data, 'page')} />
           </div>
         </div>
       )}
@@ -214,7 +214,7 @@ export default function AdminContentPage() {
   )
 }
 
-function BannerEditor({ banners, onSave }: any) {
+function BannerEditor({ banners, onSave }: { banners: any[], onSave: (banners: any[]) => void }) {
   const MAX_BANNERS = 3
   
   // Initialize with exactly 3 banners (fill empty slots if needed)
@@ -421,7 +421,7 @@ function BannerEditor({ banners, onSave }: any) {
   )
 }
 
-function InstagramPostEditor({ posts, onSave }: any) {
+function InstagramPostEditor({ posts, onSave }: { posts: any[], onSave: (posts: any[]) => void }) {
   const [localPosts, setLocalPosts] = useState(posts.length ? posts : [{
     image: '',
     link: '',
@@ -528,7 +528,7 @@ function InstagramPostEditor({ posts, onSave }: any) {
   )
 }
 
-function FacebookPostEditor({ posts, onSave }: any) {
+function FacebookPostEditor({ posts, onSave }: { posts: any[], onSave: (posts: any[]) => void }) {
   const [localPosts, setLocalPosts] = useState(posts.length ? posts : [{
     image: '',
     link: '',
@@ -635,7 +635,7 @@ function FacebookPostEditor({ posts, onSave }: any) {
   )
 }
 
-function AboutPageEditor({ content, onSave }: any) {
+function AboutPageEditor({ content, onSave }: { content: any, onSave: (data: any) => void }) {
   const defaultContent = {
     hero: {
       badge: 'About Our Brand',
@@ -844,7 +844,7 @@ function AboutPageEditor({ content, onSave }: any) {
   )
 }
 
-function ContactPageEditor({ content, onSave }: any) {
+function ContactPageEditor({ content, onSave }: { content: any, onSave: (data: any) => void }) {
   const defaultContent = {
     hero: {
       badge: 'Get in Touch',

@@ -265,7 +265,7 @@ export default function AdminUsersPage() {
           user={editingUser}
           saving={saving}
           onClose={() => setEditingUser(null)}
-          onSave={(data) => updateUser(editingUser._id, data)}
+          onSave={(data: any) => updateUser(editingUser._id, data)}
         />
       )}
 
@@ -282,7 +282,7 @@ export default function AdminUsersPage() {
         emptyMessage="No users found."
         emptyIcon={<UsersIcon className="text-gray-400" size={48} />}
         rowActions={(userRow) => {
-          const isCurrentUser = userRow._id === user?._id
+          const isCurrentUser = (userRow as any)._id === (user as any)?._id
           const canArchive = isAdminUser && !isCurrentUser && (isSuperAdmin || (userRow.role !== 'super_admin' && userRow.role !== 'admin'))
           
           // STRICT: Only Super Admin can see and use delete button

@@ -457,7 +457,7 @@ function PromotionForm({ promotion, onClose, onSuccess }: any) {
         }
         
         // Remove any duplicates
-        displayOnArray = [...new Set(displayOnArray)]
+        displayOnArray = Array.from(new Set(displayOnArray)) as string[]
       }
 
       // Prepare discount fields - only include if discountCode is provided
@@ -649,7 +649,7 @@ function PromotionForm({ promotion, onClose, onSuccess }: any) {
                       Banner Message Format
                     </p>
                     <p className="text-sm text-blue-700 dark:text-blue-400">
-                      The banner will automatically display: <strong>"To get [X]% discount, click this link"</strong> where [X] is the discount percentage you configure below. Title and Description are not needed for banners.
+                      The banner will automatically display: <strong>&quot;To get [X]% discount, click this link&quot;</strong> where [X] is the discount percentage you configure below. Title and Description are not needed for banners.
                     </p>
                   </div>
                 </div>
@@ -915,7 +915,7 @@ function PromotionForm({ promotion, onClose, onSuccess }: any) {
                   </div>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                  Select one or more pages where this promotion should be displayed. "All Pages" will override other selections.
+                  Select one or more pages where this promotion should be displayed. &quot;All Pages&quot; will override other selections.
                 </p>
                 {(() => {
                   const currentArray = Array.isArray(formData.displayOn) 

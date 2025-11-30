@@ -283,7 +283,7 @@ export default function AdminAnalyticsPage() {
           </div>
           <div>
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Analytics & Reports</h1>
-            <p className="text-gray-600 dark:text-gray-400">Comprehensive insights into your store's performance</p>
+            <p className="text-gray-600 dark:text-gray-400">Comprehensive insights into your store&apos;s performance</p>
           </div>
         </div>
         <div className="flex items-center gap-3">

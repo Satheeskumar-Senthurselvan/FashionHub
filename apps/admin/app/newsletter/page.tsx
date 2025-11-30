@@ -80,6 +80,7 @@ export default function AdminNewsletterPage() {
           onClose={() => setShowCompose(false)}
           onSend={sendNewsletter}
           subscriberCount={subscribers.length}
+          isSending={isSending}
         />
       )}
 
@@ -105,7 +106,7 @@ export default function AdminNewsletterPage() {
   )
 }
 
-function NewsletterCompose({ onClose, onSend, subscriberCount }: any) {
+function NewsletterCompose({ onClose, onSend, subscriberCount, isSending }: { onClose: () => void, onSend: (subject: string, content: string) => void, subscriberCount: number, isSending: boolean }) {
   const [subject, setSubject] = useState('')
   const [content, setContent] = useState('')
 

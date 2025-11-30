@@ -55,7 +55,11 @@ export default function MarketingAnalyticsPage() {
   })
   
   // Social Sharing
-  const [socialStats, setSocialStats] = useState({
+  const [socialStats, setSocialStats] = useState<{
+    totalShares: number
+    byPlatform: Record<string, number>
+    topSharedProducts: Array<{ name: string; shares: number }>
+  }>({
     totalShares: 0,
     byPlatform: {},
     topSharedProducts: [],
@@ -177,8 +181,8 @@ export default function MarketingAnalyticsPage() {
       
       setEmailStats({
         totalSent,
-        openRate: totalSent > 0 ? ((totalOpened / totalSent) * 100).toFixed(1) : 0,
-        clickRate: totalSent > 0 ? ((totalClicked / totalSent) * 100).toFixed(1) : 0,
+        openRate: totalSent > 0 ? parseFloat(((totalOpened / totalSent) * 100).toFixed(1)) : 0,
+        clickRate: totalSent > 0 ? parseFloat(((totalClicked / totalSent) * 100).toFixed(1)) : 0,
       })
     } catch (error) {
       console.error('Error fetching email campaigns:', error)
