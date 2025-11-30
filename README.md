@@ -1,6 +1,8 @@
-# Clothing Shop - Monorepo
+# FashionHub - E-Commerce Platform
 
-A full-stack e-commerce clothing shop website built with a modern monorepo structure.
+A full-stack e-commerce fashion website built with a modern monorepo structure.
+
+**🌐 Official Deployment:** See `docs/OFFICIAL_DEPLOYMENT_FASHIONHUB.md` for complete deployment guide.
 
 ## 📁 Project Structure
 
