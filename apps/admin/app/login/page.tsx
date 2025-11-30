@@ -293,7 +293,7 @@ export default function AdminLoginPage() {
                   className="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 font-medium transition-colors"
                   onClick={(e) => {
                     e.preventDefault()
-                    toast.info('Please contact your system administrator to reset your password.')
+                    toast('Please contact your system administrator to reset your password.', { icon: 'ℹ️' })
                   }}
                 >
                   Forgot password?

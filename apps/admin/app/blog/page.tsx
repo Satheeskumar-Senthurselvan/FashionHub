@@ -228,7 +228,7 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
     try {
       const data = {
         ...formData,
-        tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
+        tags: formData.tags.split(',').map((t: string) => t.trim()).filter(Boolean),
         publishedAt: formData.status === 'published' ? new Date() : undefined,
       }
 

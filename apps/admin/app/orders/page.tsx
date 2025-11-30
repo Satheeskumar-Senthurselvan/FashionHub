@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Download, ShoppingCart, CheckCircle2, XCircle, Clock, Package, Truck, 
   Filter, Search, X, DollarSign, TrendingUp, TrendingDown, BarChart3,
-  AlertCircle, Calendar, CreditCard, User, CheckSquare, Square, Eye,
+  AlertCircle, Calendar, CreditCard, User as UserIcon, CheckSquare, Square, Eye,
   RefreshCw, FileText, FileJson
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -540,7 +540,7 @@ export default function AdminOrdersPage() {
             </button>
           </div>
           <button
-            onClick={fetchOrders}
+            onClick={() => fetchOrders()}
             className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all shadow-md hover:shadow-lg flex items-center gap-2"
             title="Refresh orders"
             aria-label="Refresh orders list"
@@ -617,7 +617,7 @@ export default function AdminOrdersPage() {
         >
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Today's Orders</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Today&apos;s Orders</p>
               <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{stats.todayOrders}</p>
             </div>
             <Calendar className="w-8 h-8 text-blue-600 dark:text-blue-400" />

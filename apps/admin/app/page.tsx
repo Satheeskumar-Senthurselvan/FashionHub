@@ -58,7 +58,7 @@ export default function AdminPage() {
         </div>
         <div>
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400">Welcome back! Here's what's happening with your store today.</p>
+          <p className="text-gray-600 dark:text-gray-400">Welcome back! Here&apos;s what&apos;s happening with your store today.</p>
         </div>
       </div>
       <DashboardTab stats={stats} />

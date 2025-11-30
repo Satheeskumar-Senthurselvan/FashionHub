@@ -371,7 +371,7 @@ export default function AdminReviewsPage() {
                   ))}
                 </select>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                  Select a customer from your user list. If the customer doesn't exist, create them in Users first.
+                  Select a customer from your user list. If the customer doesn&apos;t exist, create them in Users first.
                 </p>
               </div>
 
