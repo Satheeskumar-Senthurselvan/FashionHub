@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCartStore, useAuthStore, formatCurrency } from '@clothing-shop/utils'
@@ -698,7 +700,7 @@ export default function CheckoutPage() {
                         />
                         <button
                           type="button"
-                          onClick={handleApplyDiscount}
+                          onClick={() => handleApplyDiscount()}
                           disabled={isValidatingDiscount}
                           className="px-4 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         >

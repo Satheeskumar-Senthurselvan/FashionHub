@@ -11,6 +11,12 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/clothi
 
 async function createTestUser() {
   try {
+    // Prevent running in production
+    if (process.env.NODE_ENV === 'production') {
+      console.error('❌ Test user creation is disabled in production for security.')
+      process.exit(1)
+    }
+
     await mongoose.connect(MONGODB_URI);
     console.log('Connected to MongoDB');
 

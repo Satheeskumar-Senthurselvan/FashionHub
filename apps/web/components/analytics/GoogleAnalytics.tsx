@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { initGA, trackPageView } from '@/lib/analytics'
 import { getSetting } from '@/lib/settings'
 
-export default function GoogleAnalytics() {
+function GoogleAnalyticsInner() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [gaTrackingId, setGaTrackingId] = useState<string>('')
@@ -30,5 +30,13 @@ export default function GoogleAnalytics() {
   }, [pathname, searchParams, gaTrackingId])
 
   return null
+}
+
+export default function GoogleAnalytics() {
+  return (
+    <Suspense fallback={null}>
+      <GoogleAnalyticsInner />
+    </Suspense>
+  )
 }
 

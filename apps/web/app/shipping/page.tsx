@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { motion } from 'framer-motion'
 import { Truck, Package, Clock, Shield } from 'lucide-react'
 import Link from 'next/link'
@@ -113,19 +115,19 @@ export default function ShippingPage() {
               <div className="bg-white dark:bg-gray-900 p-6 rounded-xl shadow-lg">
                 <h3 className="text-xl font-semibold mb-3 text-gray-900 dark:text-white">Processing Time</h3>
                 <p className="text-gray-600 dark:text-gray-400">
-                  Orders are typically processed within 1-2 business days. You'll receive a confirmation email once your order has been shipped.
+                  Orders are typically processed within 1-2 business days. You&apos;ll receive a confirmation email once your order has been shipped.
                 </p>
               </div>
               <div className="bg-white dark:bg-gray-900 p-6 rounded-xl shadow-lg">
                 <h3 className="text-xl font-semibold mb-3 text-gray-900 dark:text-white">Tracking Your Order</h3>
                 <p className="text-gray-600 dark:text-gray-400">
-                  Once your order ships, you'll receive a tracking number via email. Use this number to track your package on our website or the carrier's website.
+                  Once your order ships, you&apos;ll receive a tracking number via email. Use this number to track your package on our website or the carrier&apos;s website.
                 </p>
               </div>
               <div className="bg-white dark:bg-gray-900 p-6 rounded-xl shadow-lg">
                 <h3 className="text-xl font-semibold mb-3 text-gray-900 dark:text-white">Delivery Areas</h3>
                 <p className="text-gray-600 dark:text-gray-400">
-                  We currently ship within Sri Lanka. We're working on expanding our shipping to international destinations. Stay tuned for updates!
+                  We currently ship within Sri Lanka. We&apos;re working on expanding our shipping to international destinations. Stay tuned for updates!
                 </p>
               </div>
             </div>
@@ -138,7 +140,7 @@ export default function ShippingPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-4xl font-bold mb-6 text-gray-900 dark:text-white">Have Questions?</h2>
           <p className="text-xl mb-8 text-gray-600 dark:text-gray-400">
-            If you have any questions about shipping, please don't hesitate to contact us.
+            If you have any questions about shipping, please don&apos;t hesitate to contact us.
           </p>
           <Link
             href="/contact"

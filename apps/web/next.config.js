@@ -2,8 +2,27 @@
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@clothing-shop/ui', '@clothing-shop/utils', '@clothing-shop/types'],
+  eslint: {
+    // Warning: This allows production builds to successfully complete even if
+    // your project has ESLint errors. Only use this if you need to.
+    ignoreDuringBuilds: false,
+  },
+  typescript: {
+    // !! WARN !!
+    // Dangerously allow production builds to successfully complete even if
+    // your project has type errors.
+    // !! WARN !!
+    ignoreBuildErrors: false,
+  },
+  // Skip static optimization for pages that use dynamic features
+  output: 'standalone',
   images: {
-    domains: ['localhost', 'res.cloudinary.com', 'images.unsplash.com', 'lh3.googleusercontent.com'],
+    domains: [
+      ...(process.env.NODE_ENV === 'development' ? ['localhost'] : []),
+      'res.cloudinary.com', 
+      'images.unsplash.com', 
+      'lh3.googleusercontent.com'
+    ],
   },
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api',
@@ -50,7 +69,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: https: http://res.cloudinary.com https://maps.googleapis.com https://maps.gstatic.com",
-              "connect-src 'self' http://localhost:5001 https://api.cloudinary.com https://maps.googleapis.com https://accounts.google.com",
+              `connect-src 'self' ${process.env.NEXT_PUBLIC_API_URL || 'https://api.yourdomain.com'} https://api.cloudinary.com https://maps.googleapis.com https://accounts.google.com`,
               "frame-src 'self' https://www.google.com https://maps.google.com https://www.google.com/maps https://accounts.google.com",
               "frame-ancestors 'self'",
             ].join('; ')

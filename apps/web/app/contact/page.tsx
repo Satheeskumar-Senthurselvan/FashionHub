@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
@@ -292,7 +294,7 @@ export default function ContactPage() {
             viewport={{ once: true }}
             className="grid md:grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            {contactMethods.map((method, index) => {
+            {contactMethods.map((method: any, index: number) => {
               const isExternalLink = method.link && !method.link.startsWith('#') && !method.link.startsWith('mailto:') && !method.link.startsWith('tel:')
               return (
                 <motion.a

@@ -24,14 +24,17 @@ export default function AdminNewsletterPage() {
 
   const fetchSubscribers = async () => {
     try {
-      // This would need a newsletter subscribers endpoint
-      // For now, using mock data
-      setSubscribers([
-        { email: 'subscriber1@example.com', subscribedAt: new Date() },
-        { email: 'subscriber2@example.com', subscribedAt: new Date() },
-      ])
+      // TODO: Replace with actual API endpoint when implemented
+      // For now, return empty array for production
+      const response = await api.get('/newsletter/subscribers').catch(() => null)
+      if (response?.data) {
+        setSubscribers(response.data)
+      } else {
+        setSubscribers([])
+      }
     } catch (error) {
       console.error('Error fetching subscribers:', error)
+      setSubscribers([])
     }
   }
 

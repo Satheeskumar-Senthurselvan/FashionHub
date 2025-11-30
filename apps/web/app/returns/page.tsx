@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { motion } from 'framer-motion'
 import { RotateCcw, Clock, Package, CheckCircle } from 'lucide-react'
 import Link from 'next/link'
@@ -21,7 +23,7 @@ export default function ReturnsPage() {
               Returns & Exchanges
             </h1>
             <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-2xl mx-auto leading-relaxed">
-              We want you to love your purchase. If you're not satisfied, we're here to help.
+              We want you to love your purchase. If you&apos;re not satisfied, we&apos;re here to help.
             </p>
           </motion.div>
         </div>
@@ -131,7 +133,7 @@ export default function ReturnsPage() {
                 <div>
                   <h3 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">Ship It Back</h3>
                   <p className="text-gray-600 dark:text-gray-400">
-                    We'll provide you with a return shipping label. For orders over Rs. 5,000, return shipping is free.
+                    We&apos;ll provide you with a return shipping label. For orders over Rs. 5,000, return shipping is free.
                   </p>
                 </div>
               </motion.div>
@@ -149,7 +151,7 @@ export default function ReturnsPage() {
                 <div>
                   <h3 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">Receive Refund</h3>
                   <p className="text-gray-600 dark:text-gray-400">
-                    Once we receive and inspect your return, we'll process your refund within 5-7 business days.
+                    Once we receive and inspect your return, we&apos;ll process your refund within 5-7 business days.
                   </p>
                 </div>
               </motion.div>

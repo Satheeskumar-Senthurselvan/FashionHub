@@ -78,7 +78,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                   Your cart is empty
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-sm">
-                  Looks like you haven't added anything to your cart yet. Start shopping to fill it up!
+                  Looks like you haven&apos;t added anything to your cart yet. Start shopping to fill it up!
                 </p>
                 <Link
                   href="/products"

@@ -107,7 +107,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
               <div className="p-4 text-center text-gray-500">Searching...</div>
             ) : results.length === 0 ? (
               <div className="p-4 text-center text-gray-500">
-                No products found for "{query}"
+                No products found for &quot;{query}&quot;
               </div>
             ) : (
               <>
@@ -143,7 +143,7 @@ export default function SearchAutocomplete({ onClose }: SearchAutocompleteProps)
                     onClick={handleSubmit}
                     className="w-full text-center text-primary-600 hover:text-primary-700 dark:text-primary-400 font-semibold py-2"
                   >
-                    View all results for "{query}"
+                    View all results for &quot;{query}&quot;
                   </button>
                 </div>
               </>

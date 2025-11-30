@@ -58,7 +58,7 @@ export default function BlogPostPage() {
               </div>
               <h1 className="text-4xl md:text-5xl font-bold mb-4">Post Not Found</h1>
               <p className="text-xl text-white/90 mb-8">
-                The blog post you're looking for doesn't exist.
+                The blog post you&apos;re looking for doesn&apos;t exist.
               </p>
               <Link
                 href="/blog"
