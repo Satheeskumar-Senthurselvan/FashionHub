@@ -112,24 +112,21 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
     }
 
     addItem({
-      product: product._id,
-      name: product.name,
-      price: variant?.price || product.price,
-      image: product.images[0]?.url || '/placeholder.jpg',
+      product: product,
+      quantity: quantity || 1,
       size: selectedSize,
       color: selectedColor,
-      quantity,
     })
 
     toast.success('Added to cart!')
     onClose()
   }
 
-  const availableSizes = product?.variants 
-    ? [...new Set(product.variants.map((v: any) => v.size).filter(Boolean))]
+  const availableSizes = product?.variants
+    ? Array.from(new Set(product.variants.map((v: any) => v.size).filter(Boolean))) as string[]
     : []
   const availableColors = product?.variants
-    ? [...new Set(product.variants.map((v: any) => v.color).filter(Boolean))]
+    ? Array.from(new Set(product.variants.map((v: any) => v.color).filter(Boolean))) as string[]
     : []
 
   if (!isOpen || !product) return null

@@ -215,53 +215,52 @@ export default function MarketingAnalyticsPage() {
 
   const fetchAbandonedCarts = async () => {
     try {
-      // Mock data - replace with actual API call
-      setAbandonedCarts([
-        {
-          id: '1',
-          email: 'user@example.com',
-          items: 3,
-          value: 234.50,
-          abandonedAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        },
-        {
-          id: '2',
-          email: 'customer@example.com',
-          items: 2,
-          value: 156.00,
-          abandonedAt: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5 hours ago
-        },
-      ])
+      // TODO: Replace with actual API endpoint when implemented
+      const response = await api.get('/orders/abandoned-carts').catch(() => null)
+      if (response?.data) {
+        setAbandonedCarts(response.data)
+      } else {
+        setAbandonedCarts([])
+      }
     } catch (error) {
       console.error('Error fetching abandoned carts:', error)
+      setAbandonedCarts([])
     }
   }
 
   const fetchNewsletterStats = async () => {
     try {
-      // Mock data - replace with actual API call
-      setNewsletterStats({
-        totalSubscribers: 1234,
-        recentSubscribers: [
-          { email: 'new1@example.com', date: new Date() },
-          { email: 'new2@example.com', date: new Date() },
-        ],
-      })
+      // TODO: Replace with actual API endpoint when implemented
+      const response = await api.get('/newsletter/stats').catch(() => null)
+      if (response?.data) {
+        setNewsletterStats(response.data)
+      } else {
+        setNewsletterStats({
+          totalSubscribers: 0,
+          recentSubscribers: [],
+        })
+      }
     } catch (error) {
       console.error('Error fetching newsletter stats:', error)
+      setNewsletterStats({
+        totalSubscribers: 0,
+        recentSubscribers: [],
+      })
     }
   }
 
   const fetchConversionEvents = async () => {
     try {
-      // Mock data - replace with actual API call
-      setConversionEvents([
-        { event: 'purchase', count: 45, revenue: 4567.89, date: new Date() },
-        { event: 'newsletter_subscribe', count: 23, date: new Date() },
-        { event: 'add_to_cart', count: 234, date: new Date() },
-      ])
+      // TODO: Replace with actual API endpoint when implemented
+      const response = await api.get('/analytics/conversion-events').catch(() => null)
+      if (response?.data) {
+        setConversionEvents(response.data)
+      } else {
+        setConversionEvents([])
+      }
     } catch (error) {
       console.error('Error fetching conversion events:', error)
+      setConversionEvents([])
     }
   }
 

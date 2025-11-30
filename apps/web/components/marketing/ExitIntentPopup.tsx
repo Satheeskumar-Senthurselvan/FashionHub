@@ -202,7 +202,7 @@ export default function ExitIntentPopup() {
                   <Tag className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold">Wait! Don't Go Yet!</h3>
+                  <h3 className="text-2xl font-bold">Wait! Don&apos;t Go Yet!</h3>
                   <p className="text-sm text-white/80">Special offer just for you</p>
                 </div>
               </div>
@@ -257,7 +257,7 @@ export default function ExitIntentPopup() {
                 onClick={() => setIsVisible(false)}
                 className="w-full text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
               >
-                No thanks, I'll pay full price
+                No thanks, I&apos;ll pay full price
               </button>
             </div>
           </div>

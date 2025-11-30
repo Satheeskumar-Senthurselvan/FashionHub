@@ -96,8 +96,10 @@ const corsOptions = {
     if (!origin) return callback(null, true);
     
     const allowedOrigins = process.env.ALLOWED_ORIGINS 
-      ? process.env.ALLOWED_ORIGINS.split(',')
-      : ['http://localhost:3000', 'http://localhost:3001'];
+      ? process.env.ALLOWED_ORIGINS.split(',').map(origin => origin.trim())
+      : process.env.NODE_ENV === 'production' 
+        ? [] // Production should always set ALLOWED_ORIGINS
+        : ['http://localhost:3000', 'http://localhost:3001'];
     
     // Always allow OAuth callbacks from Google (no origin check for OAuth redirects)
     if (origin.includes('accounts.google.com') || origin.includes('google.com') || origin.includes('googleapis.com')) {

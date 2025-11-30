@@ -82,53 +82,66 @@ export default function Testimonials() {
     }
   }
 
-  const getDefaultTestimonials = () => [
-    {
-      id: '1',
-      name: 'Sarah Johnson',
-      role: 'Fashion Enthusiast',
-      comment: 'Amazing quality and fast shipping! Love my new wardrobe.',
-      rating: 5,
-      image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
-    },
-    {
-      id: '2',
-      name: 'Michael Chen',
-      role: 'Style Blogger',
-      comment: 'The best clothing store I\'ve shopped at. Highly recommended!',
-      rating: 5,
-      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-    },
-    {
-      id: '3',
-      name: 'Emily Davis',
-      role: 'Customer',
-      comment: 'Great customer service and beautiful products. Will shop again!',
-      rating: 5,
-      image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
-    },
-    {
-      id: '4',
-      name: 'David Wilson',
-      role: 'Fashion Lover',
-      comment: 'Excellent quality and perfect fit. Very satisfied with my purchase!',
-      rating: 5,
-      image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
-    },
-    {
-      id: '5',
-      name: 'Lisa Anderson',
-      role: 'Happy Customer',
-      comment: 'Fast delivery and great prices. Will definitely order again!',
-      rating: 5,
-      image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150',
-    },
-  ]
+  const getDefaultTestimonials = () => {
+    // In production, return empty array to avoid showing dummy data
+    // Only show defaults in development for testing
+    if (process.env.NODE_ENV === 'production') {
+      return []
+    }
+    // Development fallback only
+    return [
+      {
+        id: '1',
+        name: 'Sarah Johnson',
+        role: 'Fashion Enthusiast',
+        comment: 'Amazing quality and fast shipping! Love my new wardrobe.',
+        rating: 5,
+        image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+      },
+      {
+        id: '2',
+        name: 'Michael Chen',
+        role: 'Style Blogger',
+        comment: 'The best clothing store I\'ve shopped at. Highly recommended!',
+        rating: 5,
+        image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+      },
+      {
+        id: '3',
+        name: 'Emily Davis',
+        role: 'Customer',
+        comment: 'Great customer service and beautiful products. Will shop again!',
+        rating: 5,
+        image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
+      },
+      {
+        id: '4',
+        name: 'David Wilson',
+        role: 'Fashion Lover',
+        comment: 'Excellent quality and perfect fit. Very satisfied with my purchase!',
+        rating: 5,
+        image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+      },
+      {
+        id: '5',
+        name: 'Lisa Anderson',
+        role: 'Happy Customer',
+        comment: 'Fast delivery and great prices. Will definitely order again!',
+        rating: 5,
+        image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150',
+      },
+    ]
+  }
 
   // Duplicate testimonials for seamless infinite scroll (2 sets for -50% animation)
   const duplicatedTestimonials = testimonials.length > 0 
     ? [...testimonials, ...testimonials]
     : []
+
+  // Hide section if no testimonials in production
+  if (!loading && testimonials.length === 0 && process.env.NODE_ENV === 'production') {
+    return null
+  }
 
   if (loading) {
     return (
@@ -199,7 +212,7 @@ export default function Testimonials() {
 
                   {/* Comment */}
                   <p className="text-sm text-gray-700 dark:text-gray-300 mb-4 leading-relaxed flex-grow italic line-clamp-4">
-                    "{testimonial.comment}"
+                    &quot;{testimonial.comment}&quot;
                   </p>
 
                   {/* Customer Info */}

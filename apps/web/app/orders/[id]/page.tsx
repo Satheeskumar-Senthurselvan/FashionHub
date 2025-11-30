@@ -95,7 +95,7 @@ export default function OrderDetailPage() {
               </div>
               <h1 className="text-4xl md:text-5xl font-bold mb-4">Order Not Found</h1>
               <p className="text-xl text-white/90 mb-8">
-                The order you're looking for doesn't exist or you don't have permission to view it.
+                The order you&apos;re looking for doesn&apos;t exist or you don&apos;t have permission to view it.
               </p>
               <Link
                 href="/account"

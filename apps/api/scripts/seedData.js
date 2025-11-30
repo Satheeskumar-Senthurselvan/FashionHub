@@ -479,6 +479,13 @@ const blogPosts = [
 
 async function seedData() {
   try {
+    // Prevent running in production unless explicitly allowed
+    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SEED !== 'true') {
+      console.error('❌ Seed script is disabled in production for safety.')
+      console.error('   To run in production, set ALLOW_SEED=true environment variable.')
+      process.exit(1)
+    }
+
     // Connect to MongoDB
     await mongoose.connect(MONGODB_URI)
     console.log('✅ Connected to MongoDB')

@@ -213,7 +213,7 @@ export default function FlashSales() {
                 </motion.div>
               </div>
               <p className="text-gray-600 dark:text-gray-300 text-lg font-medium">
-                Limited time offers - Don't miss out! ⚡
+                Limited time offers - Don&apos;t miss out! ⚡
               </p>
             </div>
           </div>

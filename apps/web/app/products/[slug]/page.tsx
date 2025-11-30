@@ -298,7 +298,7 @@ export default function ProductDetailPage() {
               </div>
               <h1 className="text-4xl md:text-5xl font-bold mb-4">Product Not Found</h1>
               <p className="text-xl text-white/90 mb-8">
-                The product you're looking for doesn't exist or has been removed.
+                The product you&apos;re looking for doesn&apos;t exist or has been removed.
               </p>
               <Link
                 href="/products"
@@ -314,8 +314,8 @@ export default function ProductDetailPage() {
     )
   }
 
-  const sizes = [...new Set(product.variants?.map((v: any) => v.size).filter(Boolean) || [])]
-  const colors = [...new Set(product.variants?.map((v: any) => v.color).filter(Boolean) || [])]
+  const sizes = Array.from(new Set(product.variants?.map((v: any) => v.size).filter(Boolean) || [])) as string[]
+  const colors = Array.from(new Set(product.variants?.map((v: any) => v.color).filter(Boolean) || [])) as string[]
   const averageRating = reviews.length > 0 
     ? reviews.reduce((sum: number, r: any) => sum + r.rating, 0) / reviews.length 
     : 0

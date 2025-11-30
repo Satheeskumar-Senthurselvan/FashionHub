@@ -487,7 +487,7 @@ export default function AdminProductsPage() {
       render: (product) => (
         <div>
           <a 
-            href={`http://localhost:3000/products/${product.slug || product._id}`} 
+            href={`${process.env.NEXT_PUBLIC_WEB_URL || 'https://yourdomain.com'}/products/${product.slug || product._id}`} 
             target="_blank" 
             rel="noopener noreferrer"
             className="font-medium text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex items-center gap-1 group"

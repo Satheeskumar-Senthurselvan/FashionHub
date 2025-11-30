@@ -385,7 +385,7 @@ export default function PopupPromotion() {
                 </div>
                 <div>
                   <h3 id="popup-title" className="text-xl md:text-2xl font-bold">
-                    Wait! Don't Go Yet!
+                    Wait! Don&apos;t Go Yet!
                   </h3>
                   <p className="text-xs md:text-sm text-white/80">Special offer just for you</p>
                 </div>
@@ -450,7 +450,7 @@ export default function PopupPromotion() {
                 onClick={handleClose}
                 className="w-full text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
               >
-                No thanks, I'll pay full price
+                No thanks, I&apos;ll pay full price
               </button>
             </div>
           </div>
