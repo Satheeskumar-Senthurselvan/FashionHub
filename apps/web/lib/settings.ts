@@ -26,8 +26,8 @@ export async function getPublicSettings() {
       // Return default settings on error
       return {
         gaTrackingId: process.env.NEXT_PUBLIC_GA_TRACKING_ID || '',
-        siteName: 'FASHIONHUB',
-        siteDescription: 'Your One-Stop Shop for Modern Fashion',
+        siteName: 'The North Weave',
+        siteDescription: 'Premium Fashion & Style',
       }
     })
     .finally(() => {

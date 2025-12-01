@@ -20,15 +20,15 @@ import {
 
 const inter = Inter({ subsets: ['latin'] })
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://fashionhub.com'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thenorthweave.com'
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'FASHIONHUB - Your One-Stop Shop for Modern Fashion',
-    template: '%s | FASHIONHUB',
+    default: 'The North Weave - Premium Fashion & Style',
+    template: '%s | The North Weave',
   },
-  description: 'Discover the latest trends in fashion. Shop premium clothing, accessories, and style essentials. Free shipping on orders over $50.',
+  description: 'Discover the latest trends in fashion. Shop premium clothing, accessories, and style essentials. Free shipping on orders over Rs. 5,000.',
   keywords: [
     'fashion',
     'clothing',
@@ -38,12 +38,13 @@ export const metadata: Metadata = {
     'online shopping',
     'fashion store',
     'clothing shop',
-    'fashion hub',
-    'modern fashion',
+    'the north weave',
+    'premium fashion',
+    'sri lanka fashion',
   ],
-  authors: [{ name: 'FASHIONHUB' }],
-  creator: 'FASHIONHUB',
-  publisher: 'FASHIONHUB',
+  authors: [{ name: 'The North Weave' }],
+  creator: 'The North Weave',
+  publisher: 'The North Weave',
   formatDetection: {
     email: false,
     address: false,
@@ -53,24 +54,24 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: siteUrl,
-    siteName: 'FASHIONHUB',
-    title: 'FASHIONHUB - Your One-Stop Shop for Modern Fashion',
+    siteName: 'The North Weave',
+    title: 'The North Weave - Premium Fashion & Style',
     description: 'Discover the latest trends in fashion. Shop premium clothing, accessories, and style essentials.',
     images: [
       {
         url: '/images/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'FASHIONHUB - Modern Fashion Store',
+        alt: 'The North Weave - Premium Fashion Store',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'FASHIONHUB - Your One-Stop Shop for Modern Fashion',
+    title: 'The North Weave - Premium Fashion & Style',
     description: 'Discover the latest trends in fashion. Shop premium clothing, accessories, and style essentials.',
     images: ['/images/og-image.jpg'],
-    creator: '@fashionhub',
+    creator: '@thenorthweave',
   },
   robots: {
     index: true,
@@ -84,8 +85,9 @@ export const metadata: Metadata = {
     },
   },
   verification: {
-    // Add your verification codes here
-    // google: 'your-google-verification-code',
+    // Add your Google Search Console verification code here
+    // Get it from: https://search.google.com/search-console
+    google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || '',
     // yandex: 'your-yandex-verification-code',
     // yahoo: 'your-yahoo-verification-code',
   },

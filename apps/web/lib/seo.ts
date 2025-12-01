@@ -25,11 +25,11 @@ export interface SEOConfig {
 }
 
 const siteConfig = {
-  name: 'FASHIONHUB',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://fashionhub.com',
-  description: 'Your one-stop shop for modern fashion. Discover the latest trends in clothing, accessories, and style.',
+  name: 'The North Weave',
+  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://thenorthweave.com',
+  description: 'Premium fashion and style. Discover the latest trends in clothing, accessories, and style essentials.',
   defaultImage: '/images/og-image.jpg',
-  twitterHandle: '@fashionhub',
+  twitterHandle: '@thenorthweave',
   locale: 'en_US',
 }
 
@@ -183,9 +183,9 @@ export function generateOrganizationSchema() {
     description: siteConfig.description,
     sameAs: [
       // Add your social media links here
-      // 'https://www.facebook.com/fashionhub',
-      // 'https://www.instagram.com/fashionhub',
-      // 'https://twitter.com/fashionhub',
+      // 'https://www.facebook.com/thenorthweave',
+      // 'https://www.instagram.com/thenorthweave',
+      // 'https://twitter.com/thenorthweave',
     ],
     contactPoint: {
       '@type': 'ContactPoint',

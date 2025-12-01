@@ -56,8 +56,8 @@ const defaultContactMethods = [
     icon: MailIcon,
     title: 'Email Us',
     description: 'Send us an email anytime',
-    contact: 'support@fashionhub.com',
-    link: 'mailto:support@fashionhub.com',
+    contact: 'support@thenorthweave.com',
+    link: 'mailto:support@thenorthweave.com',
     color: 'bg-blue-500',
     hoverColor: 'hover:bg-blue-600'
   },
@@ -636,7 +636,7 @@ export default function ContactPage() {
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <a
-                href="mailto:support@fashionhub.com"
+                href="mailto:support@thenorthweave.com"
                 className="group px-8 py-4 bg-white text-primary-600 rounded-lg font-semibold hover:bg-gray-100 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center gap-2"
               >
                 <MailIcon className="w-5 h-5" />

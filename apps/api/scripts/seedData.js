@@ -316,7 +316,7 @@ const blogPosts = [
     status: 'published',
     author: {
       name: 'Fashion Editor',
-      email: 'editor@fashionhub.com',
+      email: 'editor@thenorthweave.com',
     },
   },
   {
@@ -358,7 +358,7 @@ const blogPosts = [
     status: 'published',
     author: {
       name: 'Style Expert',
-      email: 'style@fashionhub.com',
+      email: 'style@thenorthweave.com',
     },
   },
   {
@@ -399,7 +399,7 @@ const blogPosts = [
     status: 'published',
     author: {
       name: 'Eco Fashion Advocate',
-      email: 'eco@fashionhub.com',
+      email: 'eco@thenorthweave.com',
     },
   },
   {
@@ -431,7 +431,7 @@ const blogPosts = [
     status: 'published',
     author: {
       name: 'Fashion Editor',
-      email: 'editor@fashionhub.com',
+      email: 'editor@thenorthweave.com',
     },
   },
   {
@@ -472,7 +472,7 @@ const blogPosts = [
     status: 'published',
     author: {
       name: 'Style Expert',
-      email: 'style@fashionhub.com',
+      email: 'style@thenorthweave.com',
     },
   },
 ]
@@ -539,7 +539,7 @@ async function seedData() {
       const hashedPassword = await bcrypt.hash('admin123', 10)
       adminUser = await User.create({
         name: 'Admin User',
-        email: 'admin@fashionhub.com',
+        email: 'admin@thenorthweave.com',
         password: hashedPassword,
         role: 'admin',
       })
