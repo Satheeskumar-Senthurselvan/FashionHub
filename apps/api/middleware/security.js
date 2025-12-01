@@ -100,18 +100,36 @@ const corsOptions = {
     
     // Add origins from ALLOWED_ORIGINS env var
     if (process.env.ALLOWED_ORIGINS) {
-      allowedOrigins = process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim());
+      allowedOrigins = process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(o => o);
     }
     
     // In production, also check FRONTEND_URL and NEXT_PUBLIC_FRONTEND_URL
     if (process.env.NODE_ENV === 'production') {
       const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL;
       if (frontendUrl) {
-        // Add both http and https versions, and with/without trailing slash
-        const cleanUrl = frontendUrl.trim().replace(/\/$/, '');
+        // Normalize the URL
+        let cleanUrl = frontendUrl.trim().replace(/\/$/, '');
+        // Ensure it has a protocol
+        if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+          cleanUrl = `https://${cleanUrl}`;
+        }
+        // Add variations
         allowedOrigins.push(cleanUrl);
-        allowedOrigins.push(cleanUrl.replace('http://', 'https://'));
-        allowedOrigins.push(cleanUrl.replace('https://', 'http://'));
+        // Add without protocol for matching
+        const urlWithoutProtocol = cleanUrl.replace(/^https?:\/\//, '');
+        allowedOrigins.push(`https://${urlWithoutProtocol}`);
+        allowedOrigins.push(`http://${urlWithoutProtocol}`);
+        // Add with www
+        if (!urlWithoutProtocol.startsWith('www.')) {
+          allowedOrigins.push(`https://www.${urlWithoutProtocol}`);
+          allowedOrigins.push(`http://www.${urlWithoutProtocol}`);
+        }
+        // Add without www if it has www
+        if (urlWithoutProtocol.startsWith('www.')) {
+          const withoutWww = urlWithoutProtocol.replace(/^www\./, '');
+          allowedOrigins.push(`https://${withoutWww}`);
+          allowedOrigins.push(`http://${withoutWww}`);
+        }
       }
     } else {
       // Development defaults
@@ -125,27 +143,36 @@ const corsOptions = {
       return callback(null, true);
     }
     
+    // Normalize origin for comparison
+    const normalizeOrigin = (url) => {
+      return url.replace(/\/$/, '').toLowerCase();
+    };
+    
     // Check if origin is allowed
+    const normalizedOrigin = normalizeOrigin(origin);
     const isAllowed = allowedOrigins.some(allowed => {
+      const normalizedAllowed = normalizeOrigin(allowed);
       // Exact match
-      if (origin === allowed) return true;
+      if (normalizedOrigin === normalizedAllowed) return true;
       // Match without protocol
-      if (origin.replace(/^https?:\/\//, '') === allowed.replace(/^https?:\/\//, '')) return true;
+      const originHost = normalizedOrigin.replace(/^https?:\/\//, '');
+      const allowedHost = normalizedAllowed.replace(/^https?:\/\//, '');
+      if (originHost === allowedHost) return true;
       // Match with/without www
-      const originNoWww = origin.replace(/^https?:\/\/(www\.)?/, '');
-      const allowedNoWww = allowed.replace(/^https?:\/\/(www\.)?/, '');
-      if (originNoWww === allowedNoWww) return true;
+      const originNoWww = originHost.replace(/^www\./, '');
+      const allowedNoWww = allowedHost.replace(/^www\./, '');
+      if (originNoWww === allowedNoWww && originNoWww) return true;
       return false;
     });
     
     if (isAllowed || process.env.NODE_ENV === 'development') {
       callback(null, true);
     } else {
-      // Only log CORS rejections in development
-      if (process.env.NODE_ENV === 'development') {
-        console.warn(`[CORS] Rejected origin: ${origin}`);
-        console.warn(`[CORS] Allowed origins: ${allowedOrigins.join(', ')}`);
-      }
+      // Log CORS rejections for debugging (temporary - remove after fixing)
+      console.warn(`[CORS] Rejected origin: ${origin}`);
+      console.warn(`[CORS] Allowed origins: ${allowedOrigins.join(', ')}`);
+      console.warn(`[CORS] FRONTEND_URL: ${process.env.FRONTEND_URL || 'not set'}`);
+      console.warn(`[CORS] NODE_ENV: ${process.env.NODE_ENV || 'not set'}`);
       callback(new Error('Not allowed by CORS'));
     }
   },
