@@ -53,6 +53,8 @@ export default function ForgotPasswordPage() {
     try {
       const response = await api.post('/auth/forgot-password', {
         email: email.trim(),
+      }, {
+        timeout: 30000, // 30 second timeout for email operations
       })
       
       if (response.data.message) {

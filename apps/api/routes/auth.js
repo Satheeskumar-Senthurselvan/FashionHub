@@ -383,43 +383,63 @@ router.post('/forgot-password', async (req, res) => {
     user.passwordResetExpires = resetTokenExpires;
     await user.save();
 
-    // Send password reset email
-    try {
-      await sendPasswordResetEmail(user.email, resetToken, user.name);
-      
-      // Log successful request
-      await logActivity({
-        userId: user._id,
-        action: 'password.reset.requested',
-        entityType: 'auth',
-        description: `Password reset email sent to ${user.name}`,
-        metadata: {
-          email: normalizedEmail,
-          userId: user._id.toString(),
-        },
-        ipAddress: getClientIp(req),
-        userAgent: getUserAgent(req),
-      });
-    } catch (emailError) {
-      console.error('Error sending password reset email:', emailError.message);
-      
-      // Clear the reset token if email failed
-      user.passwordResetToken = null;
-      user.passwordResetExpires = null;
-      await user.save();
-      
-      // Return detailed error in development, generic in production
-      const errorMessage = process.env.NODE_ENV === 'development' 
-        ? `Failed to send email: ${emailError.message || emailError}`
-        : 'Failed to send password reset email. Please check your email configuration or try again later.';
-      
-      return res.status(500).json({ 
-        message: errorMessage,
-        error: process.env.NODE_ENV === 'development' ? emailError.message : undefined
-      });
-    }
+    // Log the request immediately
+    await logActivity({
+      userId: user._id,
+      action: 'password.reset.requested',
+      entityType: 'auth',
+      description: `Password reset requested for ${user.name}`,
+      metadata: {
+        email: normalizedEmail,
+        userId: user._id.toString(),
+      },
+      ipAddress: getClientIp(req),
+      userAgent: getUserAgent(req),
+    });
 
-    // Return success (don't reveal if user exists)
+    // Send password reset email asynchronously (non-blocking)
+    // This allows us to respond immediately to the user
+    sendPasswordResetEmail(user.email, resetToken, user.name)
+      .then(() => {
+        // Log successful email send
+        logActivity({
+          userId: user._id,
+          action: 'password.reset.email.sent',
+          entityType: 'auth',
+          description: `Password reset email sent to ${user.name}`,
+          metadata: {
+            email: normalizedEmail,
+            userId: user._id.toString(),
+          },
+          ipAddress: getClientIp(req),
+          userAgent: getUserAgent(req),
+        }).catch(err => console.error('Error logging email sent:', err));
+      })
+      .catch((emailError) => {
+        console.error('Error sending password reset email:', emailError.message);
+        
+        // Clear the reset token if email failed (in background)
+        user.passwordResetToken = null;
+        user.passwordResetExpires = null;
+        user.save().catch(err => console.error('Error clearing reset token:', err));
+        
+        // Log email failure
+        logActivity({
+          userId: user._id,
+          action: 'password.reset.email.failed',
+          entityType: 'auth',
+          description: `Password reset email failed for ${user.name}`,
+          metadata: {
+            email: normalizedEmail,
+            userId: user._id.toString(),
+            error: emailError.message,
+          },
+          ipAddress: getClientIp(req),
+          userAgent: getUserAgent(req),
+        }).catch(err => console.error('Error logging email failure:', err));
+      });
+
+    // Return success immediately (don't reveal if user exists)
     res.json({ 
       message: 'If an account with that email exists, a password reset link has been sent.' 
     });
