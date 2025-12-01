@@ -367,6 +367,12 @@ function BannerEditor({ banners, onSave }: { banners: any[], onSave: (banners: a
                 maxImages={1}
               />
             </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              📐 Recommended size: <strong>1920px × 700px</strong> (or 2560px × 700px for high-DPI displays). 
+              Aspect ratio: ~2.74:1. The image will be displayed full-width with a height of 600px (mobile) or 700px (desktop).
+              <br />
+              💡 <strong>Tip:</strong> For images with people, place faces/heads in the upper portion of the image as the banner focuses on the top area to preserve heads.
+            </p>
           </div>
           
           <div>
@@ -408,6 +414,7 @@ function BannerEditor({ banners, onSave }: { banners: any[], onSave: (banners: a
       <div className="flex justify-between items-center pt-4 border-t border-gray-200 dark:border-gray-700">
         <div className="text-sm text-gray-600 dark:text-gray-400">
           <p>💡 Tip: Upload at least one banner image for each banner to display it on the homepage.</p>
+          <p className="text-xs mt-1">📐 Recommended image size: 1920px × 700px (aspect ratio ~2.74:1) for optimal display.</p>
         </div>
         <LoadingButton
           onClick={handleSave}

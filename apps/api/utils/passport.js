@@ -21,11 +21,36 @@ passport.deserializeUser(async (id, done) => {
 // Google OAuth Strategy
 // Construct callback URL
 const getCallbackURL = () => {
+  // Use explicit callback URL if provided
   if (process.env.GOOGLE_CALLBACK_URL) {
     return process.env.GOOGLE_CALLBACK_URL;
   }
+  
+  // For production/Railway, use API_URL or construct from environment
+  const isProduction = process.env.NODE_ENV === 'production' || 
+                       process.env.RAILWAY_ENVIRONMENT || 
+                       process.env.RAILWAY_PUBLIC_DOMAIN ||
+                       process.env.VERCEL;
+  
+  if (isProduction) {
+    // Try to get API URL from environment (Railway provides RAILWAY_PUBLIC_DOMAIN)
+    const apiUrl = process.env.API_URL || 
+                   process.env.RAILWAY_PUBLIC_DOMAIN || 
+                   process.env.VERCEL_URL ||
+                   process.env.PUBLIC_DOMAIN;
+    
+    if (apiUrl) {
+      // Remove protocol if present and add https
+      const cleanUrl = apiUrl.replace(/^https?:\/\//, '');
+      return `https://${cleanUrl}/api/auth/google/callback`;
+    }
+  }
+  
+  // Development fallback
   const apiPort = process.env.PORT || process.env.API_PORT || '5001';
-  return `http://localhost:${apiPort}/api/auth/google/callback`;
+  const apiHost = process.env.API_HOST || 'localhost';
+  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+  return `${protocol}://${apiHost}:${apiPort}/api/auth/google/callback`;
 };
 
 passport.use(
