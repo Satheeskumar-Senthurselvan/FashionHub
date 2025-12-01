@@ -151,6 +151,45 @@ const { connectDB, healthCheck } = require('./config/database');
 // Connect to database
 connectDB();
 
+// Validate email configuration on startup
+const validateEmailConfig = () => {
+  const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER;
+  const smtpPass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
+  const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL;
+  const nodeEnv = process.env.NODE_ENV || 'development';
+  
+  console.log('\n📧 Email Configuration Check:');
+  console.log(`   SMTP_USER: ${smtpUser ? '✅ Set' : '❌ Missing'}`);
+  console.log(`   SMTP_PASS: ${smtpPass ? '✅ Set' : '❌ Missing'}`);
+  console.log(`   SMTP_HOST: ${process.env.SMTP_HOST || 'Using default: smtp.gmail.com'}`);
+  console.log(`   FRONTEND_URL: ${frontendUrl || '⚠️  Not set (will use localhost)'}`);
+  console.log(`   NODE_ENV: ${nodeEnv}`);
+  
+  if (!smtpUser || !smtpPass) {
+    console.warn('\n⚠️  WARNING: Email configuration is incomplete!');
+    console.warn('   Password reset emails will NOT work.');
+    console.warn('   Please set the following environment variables:');
+    console.warn('   - SMTP_USER or EMAIL_USER');
+    console.warn('   - SMTP_PASS or EMAIL_PASS');
+    if (nodeEnv === 'production') {
+      console.error('\n🔴 CRITICAL: Email is required for production!');
+    }
+  } else {
+    console.log('   ✅ Email configuration looks good!');
+  }
+  
+  if (nodeEnv === 'production' && (!frontendUrl || frontendUrl.includes('localhost'))) {
+    console.warn('\n⚠️  WARNING: FRONTEND_URL is not set or uses localhost in production!');
+    console.warn('   Password reset links may not work correctly.');
+    console.warn('   Please set FRONTEND_URL to your production domain (e.g., https://yourdomain.com)');
+  }
+  
+  console.log('');
+};
+
+// Validate email config
+validateEmailConfig();
+
 const PORT = process.env.PORT || 5001;
 
 app.listen(PORT, () => {

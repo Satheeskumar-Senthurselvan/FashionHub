@@ -401,42 +401,31 @@ router.post('/forgot-password', async (req, res) => {
     // This allows us to respond immediately to the user
     sendPasswordResetEmail(user.email, resetToken, user.name)
       .then(() => {
-        // Log successful email send
-        logActivity({
-          userId: user._id,
-          action: 'password.reset.email.sent',
-          entityType: 'auth',
-          description: `Password reset email sent to ${user.name}`,
-          metadata: {
-            email: normalizedEmail,
-            userId: user._id.toString(),
-          },
-          ipAddress: getClientIp(req),
-          userAgent: getUserAgent(req),
-        }).catch(err => console.error('Error logging email sent:', err));
+        // Email sent successfully - console log for debugging
+        console.log(`✅ Password reset email sent to ${user.email}`);
       })
       .catch((emailError) => {
-        console.error('Error sending password reset email:', emailError.message);
+        // Enhanced error logging for production debugging
+        console.error('❌ Error sending password reset email:');
+        console.error('   Email:', user.email);
+        console.error('   Error:', emailError.message);
+        console.error('   Error Code:', emailError.code || 'N/A');
+        console.error('   Stack:', emailError.stack);
+        
+        // Check if it's a configuration error
+        if (emailError.message.includes('configuration is missing')) {
+          console.error('🔴 CRITICAL: Email is not configured in production!');
+          console.error('   Please set the following environment variables in Railway/Render:');
+          console.error('   - SMTP_USER or EMAIL_USER');
+          console.error('   - SMTP_PASS or EMAIL_PASS');
+          console.error('   - SMTP_HOST (optional, defaults to smtp.gmail.com)');
+          console.error('   - FRONTEND_URL (your production frontend URL)');
+        }
         
         // Clear the reset token if email failed (in background)
         user.passwordResetToken = null;
         user.passwordResetExpires = null;
         user.save().catch(err => console.error('Error clearing reset token:', err));
-        
-        // Log email failure
-        logActivity({
-          userId: user._id,
-          action: 'password.reset.email.failed',
-          entityType: 'auth',
-          description: `Password reset email failed for ${user.name}`,
-          metadata: {
-            email: normalizedEmail,
-            userId: user._id.toString(),
-            error: emailError.message,
-          },
-          ipAddress: getClientIp(req),
-          userAgent: getUserAgent(req),
-        }).catch(err => console.error('Error logging email failure:', err));
       });
 
     // Return success immediately (don't reveal if user exists)

@@ -11,9 +11,13 @@ const createTransporter = () => {
   
   // Check if email credentials are configured
   if (!smtpUser || !smtpPass) {
+    const errorMsg = 'Email configuration is missing. Please set SMTP_USER and SMTP_PASS (or EMAIL_USER and EMAIL_PASS) in your environment variables.';
     console.error('❌ Email configuration missing!');
-    console.error('Please set SMTP_USER and SMTP_PASS (or EMAIL_USER and EMAIL_PASS) in your .env file');
-    throw new Error('Email configuration is missing. Please set SMTP_USER and SMTP_PASS in environment variables.');
+    console.error(`   SMTP_USER: ${smtpUser ? '✅ Set' : '❌ Missing'}`);
+    console.error(`   SMTP_PASS: ${smtpPass ? '✅ Set' : '❌ Missing'}`);
+    console.error(`   SMTP_HOST: ${process.env.SMTP_HOST || 'Using default: smtp.gmail.com'}`);
+    console.error(`   NODE_ENV: ${process.env.NODE_ENV || 'Not set'}`);
+    throw new Error(errorMsg);
   }
   
   const transporter = nodemailer.createTransport({
@@ -41,8 +45,33 @@ const sendPasswordResetEmail = async (email, resetToken, userName) => {
     // await transporter.verify();
     
     // Get frontend URL from environment or use default
-    const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:3000';
+    // Priority: FRONTEND_URL > NEXT_PUBLIC_FRONTEND_URL > NEXT_PUBLIC_API_URL (with /api removed) > localhost
+    let frontendUrl = process.env.FRONTEND_URL || 
+                     process.env.NEXT_PUBLIC_FRONTEND_URL ||
+                     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api', '') : null) ||
+                     'http://localhost:3000';
+    
+    // In production, ensure HTTPS and no localhost
+    if (process.env.NODE_ENV === 'production') {
+      if (frontendUrl.includes('localhost') || frontendUrl.includes('127.0.0.1')) {
+        console.warn('⚠️  WARNING: FRONTEND_URL appears to be localhost in production!');
+        console.warn(`   Current FRONTEND_URL: ${frontendUrl}`);
+        console.warn('   Please set FRONTEND_URL environment variable to your production domain');
+      }
+      // Ensure HTTPS in production
+      if (!frontendUrl.startsWith('http')) {
+        frontendUrl = `https://${frontendUrl}`;
+      } else if (frontendUrl.startsWith('http://') && !frontendUrl.includes('localhost')) {
+        frontendUrl = frontendUrl.replace('http://', 'https://');
+      }
+    }
+    
     const resetUrl = `${frontendUrl}/reset-password?token=${resetToken}`;
+    
+    // Log the URL being used (helps with debugging)
+    if (process.env.NODE_ENV === 'production') {
+      console.log(`📧 Password reset URL: ${resetUrl.replace(resetToken, '[TOKEN]')}`);
+    }
 
     const mailOptions = {
       from: `"The North Weave" <${process.env.SMTP_USER || process.env.EMAIL_USER || 'noreply@thenorthweave.com'}>`,
