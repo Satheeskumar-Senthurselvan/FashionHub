@@ -16,7 +16,7 @@ const helmet = require('helmet');
 // General API rate limiter
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10000, // Limit each IP to 100 requests per windowMs
+  max: 1000, // Limit each IP to 100 requests per windowMs
   message: {
     error: 'Too many requests from this IP, please try again later.',
   },
@@ -27,7 +27,7 @@ const apiLimiter = rateLimit({
 // Strict rate limiter for authentication endpoints
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20000, // Limit each IP to 10 requests per windowMs (increased from 5)
+  max: 2000, // Limit each IP to 10 requests per windowMs (increased from 5)
   message: {
     error: 'Too many authentication attempts, please try again after 15 minutes.',
   },
@@ -39,7 +39,7 @@ const authLimiter = rateLimit({
 // Strict rate limiter for password reset
 const passwordResetLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 30, // Limit each IP to 3 requests per hour
+  max: 3, // Limit each IP to 3 requests per hour
   message: {
     error: 'Too many password reset attempts, please try again later.',
   },
@@ -48,7 +48,7 @@ const passwordResetLimiter = rateLimit({
 // Rate limiter for file uploads
 const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 200, // Limit each IP to 20 uploads per hour
+  max: 20, // Limit each IP to 20 uploads per hour
   message: {
     error: 'Too many file uploads, please try again later.',
   },
@@ -100,36 +100,18 @@ const corsOptions = {
     
     // Add origins from ALLOWED_ORIGINS env var
     if (process.env.ALLOWED_ORIGINS) {
-      allowedOrigins = process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(o => o);
+      allowedOrigins = process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim());
     }
     
     // In production, also check FRONTEND_URL and NEXT_PUBLIC_FRONTEND_URL
     if (process.env.NODE_ENV === 'production') {
       const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL;
       if (frontendUrl) {
-        // Normalize the URL
-        let cleanUrl = frontendUrl.trim().replace(/\/$/, '');
-        // Ensure it has a protocol
-        if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
-          cleanUrl = `https://${cleanUrl}`;
-        }
-        // Add variations
+        // Add both http and https versions, and with/without trailing slash
+        const cleanUrl = frontendUrl.trim().replace(/\/$/, '');
         allowedOrigins.push(cleanUrl);
-        // Add without protocol for matching
-        const urlWithoutProtocol = cleanUrl.replace(/^https?:\/\//, '');
-        allowedOrigins.push(`https://${urlWithoutProtocol}`);
-        allowedOrigins.push(`http://${urlWithoutProtocol}`);
-        // Add with www
-        if (!urlWithoutProtocol.startsWith('www.')) {
-          allowedOrigins.push(`https://www.${urlWithoutProtocol}`);
-          allowedOrigins.push(`http://www.${urlWithoutProtocol}`);
-        }
-        // Add without www if it has www
-        if (urlWithoutProtocol.startsWith('www.')) {
-          const withoutWww = urlWithoutProtocol.replace(/^www\./, '');
-          allowedOrigins.push(`https://${withoutWww}`);
-          allowedOrigins.push(`http://${withoutWww}`);
-        }
+        allowedOrigins.push(cleanUrl.replace('http://', 'https://'));
+        allowedOrigins.push(cleanUrl.replace('https://', 'http://'));
       }
     } else {
       // Development defaults
@@ -143,36 +125,25 @@ const corsOptions = {
       return callback(null, true);
     }
     
-    // Normalize origin for comparison
-    const normalizeOrigin = (url) => {
-      return url.replace(/\/$/, '').toLowerCase();
-    };
-    
     // Check if origin is allowed
-    const normalizedOrigin = normalizeOrigin(origin);
     const isAllowed = allowedOrigins.some(allowed => {
-      const normalizedAllowed = normalizeOrigin(allowed);
       // Exact match
-      if (normalizedOrigin === normalizedAllowed) return true;
+      if (origin === allowed) return true;
       // Match without protocol
-      const originHost = normalizedOrigin.replace(/^https?:\/\//, '');
-      const allowedHost = normalizedAllowed.replace(/^https?:\/\//, '');
-      if (originHost === allowedHost) return true;
+      if (origin.replace(/^https?:\/\//, '') === allowed.replace(/^https?:\/\//, '')) return true;
       // Match with/without www
-      const originNoWww = originHost.replace(/^www\./, '');
-      const allowedNoWww = allowedHost.replace(/^www\./, '');
-      if (originNoWww === allowedNoWww && originNoWww) return true;
+      const originNoWww = origin.replace(/^https?:\/\/(www\.)?/, '');
+      const allowedNoWww = allowed.replace(/^https?:\/\/(www\.)?/, '');
+      if (originNoWww === allowedNoWww) return true;
       return false;
     });
     
     if (isAllowed || process.env.NODE_ENV === 'development') {
       callback(null, true);
     } else {
-      // Log CORS rejections for debugging (temporary - remove after fixing)
+      // Log CORS rejection for debugging
       console.warn(`[CORS] Rejected origin: ${origin}`);
       console.warn(`[CORS] Allowed origins: ${allowedOrigins.join(', ')}`);
-      console.warn(`[CORS] FRONTEND_URL: ${process.env.FRONTEND_URL || 'not set'}`);
-      console.warn(`[CORS] NODE_ENV: ${process.env.NODE_ENV || 'not set'}`);
       callback(new Error('Not allowed by CORS'));
     }
   },
