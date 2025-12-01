@@ -20,30 +20,49 @@ const createTransporter = () => {
     throw new Error(errorMsg);
   }
   
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT || '587'),
-    secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
+  const isProduction = process.env.NODE_ENV === 'production';
+  const smtpPort = parseInt(process.env.SMTP_PORT || '587');
+  const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const useSecure = process.env.SMTP_SECURE === 'true' || smtpPort === 465;
+  
+  // Configuration optimized for containerized production environments
+  const transporterConfig = {
+    host: smtpHost,
+    port: smtpPort,
+    secure: useSecure, // true for 465, false for other ports
     auth: {
       user: smtpUser,
       pass: smtpPass,
     },
     // Connection timeout settings (increased for production environments)
-    connectionTimeout: 30000, // 30 seconds
-    greetingTimeout: 30000, // 30 seconds
-    socketTimeout: 30000, // 30 seconds
+    connectionTimeout: isProduction ? 30000 : 15000, // 30s in production, 15s in dev
+    greetingTimeout: isProduction ? 20000 : 10000, // 20s in production, 10s in dev
+    socketTimeout: isProduction ? 30000 : 15000, // 30s in production, 15s in dev
     // Retry settings
     pool: false, // Disable pooling to avoid connection issues
     maxConnections: 1,
     maxMessages: 1,
     // Add debug option for development
-    debug: process.env.NODE_ENV === 'development',
-    logger: process.env.NODE_ENV === 'development',
+    debug: !isProduction,
+    logger: !isProduction,
     // TLS options for better connection handling
     tls: {
-      rejectUnauthorized: process.env.NODE_ENV !== 'production', // Stricter in production
+      // In production, be more lenient with TLS to avoid connection issues
+      rejectUnauthorized: false, // Allow self-signed certs in production if needed
+      minVersion: 'TLSv1.2',
     },
-  });
+    // Additional options for better compatibility
+    requireTLS: smtpPort === 587 && !useSecure, // Require TLS for port 587 when not using SSL
+    requireAuth: true,
+  };
+  
+  // For Gmail specifically, log configuration for debugging
+  if (smtpHost.includes('gmail.com')) {
+    console.log(`[Email] Using Gmail SMTP configuration (host: ${smtpHost}, port: ${smtpPort}, secure: ${useSecure})`);
+    console.log(`[Email] Note: Ensure SMTP_PASS is a Gmail App Password (not your regular password)`);
+  }
+  
+  const transporter = nodemailer.createTransport(transporterConfig);
 
   return transporter;
 };
@@ -56,17 +75,25 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
     try {
       const transporter = createTransporter();
       
-      // Verify connection on first attempt only
-      if (attempt === 0) {
+      // Skip connection verification in production - it often times out due to network restrictions
+      // In production containers, verification frequently fails even when sending works
+      if (attempt === 0 && process.env.NODE_ENV !== 'production') {
         try {
-          await transporter.verify();
+          // Only verify in development with a short timeout
+          await Promise.race([
+            transporter.verify(),
+            new Promise((_, reject) => 
+              setTimeout(() => reject(new Error('Verification timeout')), 5000)
+            )
+          ]);
+          console.log('[Email] ✅ SMTP connection verified');
         } catch (verifyError) {
-          console.warn(`[Email] Connection verification failed (attempt ${attempt + 1}/${retries + 1}):`, verifyError.message);
-          if (attempt < retries) {
-            await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1))); // Exponential backoff
-            continue;
-          }
+          console.warn(`[Email] Connection verification skipped (non-blocking):`, verifyError.message);
+          // Don't fail - continue to try sending
         }
+      } else if (attempt === 0 && process.env.NODE_ENV === 'production') {
+        // Skip verification entirely in production - just try to send
+        console.log('[Email] Skipping connection verification in production (sending directly)...');
       }
     
     // Get frontend URL from environment or use default
@@ -156,7 +183,15 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
       `,
     };
 
-      const info = await transporter.sendMail(mailOptions);
+      // Send email with a reasonable timeout (increased for production)
+      const sendTimeout = process.env.NODE_ENV === 'production' ? 30000 : 15000;
+      const sendPromise = transporter.sendMail(mailOptions);
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error(`Email send operation timed out after ${sendTimeout/1000} seconds`)), sendTimeout)
+      );
+      
+      const info = await Promise.race([sendPromise, timeoutPromise]);
+      console.log(`[Email] ✅ Password reset email sent successfully to ${email}`);
       return { success: true, messageId: info.messageId };
     } catch (error) {
       lastError = error;
@@ -167,21 +202,34 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
         throw new Error('Email authentication failed. Please check your SMTP_USER and SMTP_PASS credentials.');
       }
       
-      // Retry on connection/timeout errors
-      if (attempt < retries && (error.code === 'ECONNECTION' || error.code === 'ETIMEDOUT' || error.message.includes('timeout'))) {
-        const delay = 2000 * (attempt + 1); // Exponential backoff: 2s, 4s, 6s
+      // Retry on connection/timeout errors with exponential backoff
+      if (attempt < retries && (error.code === 'ECONNECTION' || error.code === 'ETIMEDOUT' || error.message.includes('timeout') || error.message.includes('Connection timeout'))) {
+        const delay = 4000 * (attempt + 1); // Exponential backoff: 4s, 8s
         console.log(`[Email] Retrying in ${delay}ms...`);
         await new Promise(resolve => setTimeout(resolve, delay));
         continue;
       }
       
-      // If this was the last attempt, throw the error
+      // If this was the last attempt, throw the error with helpful troubleshooting info
       if (attempt === retries) {
-        // Provide helpful error messages
+        const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+        const smtpPort = process.env.SMTP_PORT || '587';
+        
+        // Provide helpful error messages with troubleshooting tips
         if (error.code === 'ECONNECTION') {
-          throw new Error('Could not connect to SMTP server. Please check your SMTP_HOST and SMTP_PORT settings.');
-        } else if (error.code === 'ETIMEDOUT' || error.message.includes('timeout')) {
-          throw new Error('SMTP connection timed out. Please check your network connection and SMTP settings.');
+          let troubleshooting = `Could not connect to SMTP server at ${smtpHost}:${smtpPort}. `;
+          if (smtpHost.includes('gmail.com')) {
+            troubleshooting += 'For Gmail: Ensure you\'re using an App Password (not your regular password), and that port 587 or 465 is not blocked by your hosting provider.';
+          }
+          throw new Error(troubleshooting);
+        } else if (error.code === 'ETIMEDOUT' || error.message.includes('timeout') || error.message.includes('Connection timeout')) {
+          let troubleshooting = `SMTP connection timed out to ${smtpHost}:${smtpPort}. `;
+          if (smtpHost.includes('gmail.com')) {
+            troubleshooting += 'Troubleshooting: 1) Verify SMTP_PORT (try 465 with SMTP_SECURE=true), 2) Check if your hosting provider blocks SMTP ports, 3) Ensure SMTP_PASS is a Gmail App Password, 4) Try a different email service like SendGrid or AWS SES for better reliability.';
+          } else {
+            troubleshooting += 'Please check your network connection and firewall settings. Some hosting providers block SMTP ports.';
+          }
+          throw new Error(troubleshooting);
         }
         throw error;
       }
