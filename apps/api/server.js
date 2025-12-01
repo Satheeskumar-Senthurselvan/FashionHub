@@ -132,7 +132,15 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error('Error:', err);
+  // Only log full error details in development
+  if (process.env.NODE_ENV === 'development') {
+    console.error('Error:', err.message);
+  } else {
+    // In production, only log critical errors
+    if (err.status >= 500) {
+      console.error('Server error:', err.message);
+    }
+  }
   
   // Don't leak error details in production
   const message = process.env.NODE_ENV === 'production' 
@@ -158,33 +166,16 @@ const validateEmailConfig = () => {
   const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL;
   const nodeEnv = process.env.NODE_ENV || 'development';
   
-  console.log('\n📧 Email Configuration Check:');
-  console.log(`   SMTP_USER: ${smtpUser ? '✅ Set' : '❌ Missing'}`);
-  console.log(`   SMTP_PASS: ${smtpPass ? '✅ Set' : '❌ Missing'}`);
-  console.log(`   SMTP_HOST: ${process.env.SMTP_HOST || 'Using default: smtp.gmail.com'}`);
-  console.log(`   FRONTEND_URL: ${frontendUrl || '⚠️  Not set (will use localhost)'}`);
-  console.log(`   NODE_ENV: ${nodeEnv}`);
-  
   if (!smtpUser || !smtpPass) {
-    console.warn('\n⚠️  WARNING: Email configuration is incomplete!');
-    console.warn('   Password reset emails will NOT work.');
-    console.warn('   Please set the following environment variables:');
-    console.warn('   - SMTP_USER or EMAIL_USER');
-    console.warn('   - SMTP_PASS or EMAIL_PASS');
+    console.warn('⚠️  Email configuration is incomplete - password reset emails will NOT work');
     if (nodeEnv === 'production') {
-      console.error('\n🔴 CRITICAL: Email is required for production!');
+      console.error('🔴 CRITICAL: Email is required for production!');
     }
-  } else {
-    console.log('   ✅ Email configuration looks good!');
   }
   
   if (nodeEnv === 'production' && (!frontendUrl || frontendUrl.includes('localhost'))) {
-    console.warn('\n⚠️  WARNING: FRONTEND_URL is not set or uses localhost in production!');
-    console.warn('   Password reset links may not work correctly.');
-    console.warn('   Please set FRONTEND_URL to your production domain (e.g., https://yourdomain.com)');
+    console.warn('⚠️  FRONTEND_URL is not set or uses localhost in production');
   }
-  
-  console.log('');
 };
 
 // Validate email config
