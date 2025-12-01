@@ -28,14 +28,14 @@ const createTransporter = () => {
       user: smtpUser,
       pass: smtpPass,
     },
-    // Connection timeout settings
-    connectionTimeout: 10000, // 10 seconds
-    greetingTimeout: 10000, // 10 seconds
-    socketTimeout: 10000, // 10 seconds
+    // Connection timeout settings (increased for production environments)
+    connectionTimeout: 30000, // 30 seconds
+    greetingTimeout: 30000, // 30 seconds
+    socketTimeout: 30000, // 30 seconds
     // Retry settings
-    pool: true,
+    pool: false, // Disable pooling to avoid connection issues
     maxConnections: 1,
-    maxMessages: 3,
+    maxMessages: 1,
     // Add debug option for development
     debug: process.env.NODE_ENV === 'development',
     logger: process.env.NODE_ENV === 'development',
@@ -61,9 +61,7 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
         try {
           await transporter.verify();
         } catch (verifyError) {
-          if (process.env.NODE_ENV === 'development') {
-            console.warn(`[Email] Connection verification failed:`, verifyError.message);
-          }
+          console.warn(`[Email] Connection verification failed (attempt ${attempt + 1}/${retries + 1}):`, verifyError.message);
           if (attempt < retries) {
             await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1))); // Exponential backoff
             continue;
@@ -82,6 +80,8 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
     if (process.env.NODE_ENV === 'production') {
       if (frontendUrl.includes('localhost') || frontendUrl.includes('127.0.0.1')) {
         console.warn('⚠️  WARNING: FRONTEND_URL appears to be localhost in production!');
+        console.warn(`   Current FRONTEND_URL: ${frontendUrl}`);
+        console.warn('   Please set FRONTEND_URL environment variable to your production domain');
       }
       // Ensure HTTPS in production
       if (!frontendUrl.startsWith('http')) {
@@ -92,6 +92,11 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
     }
     
     const resetUrl = `${frontendUrl}/reset-password?token=${resetToken}`;
+    
+    // Log the URL being used (helps with debugging)
+    if (process.env.NODE_ENV === 'production') {
+      console.log(`📧 Password reset URL: ${resetUrl.replace(resetToken, '[TOKEN]')}`);
+    }
 
     const mailOptions = {
       from: `"The North Weave" <${process.env.SMTP_USER || process.env.EMAIL_USER || 'noreply@thenorthweave.com'}>`,
@@ -155,11 +160,7 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
       return { success: true, messageId: info.messageId };
     } catch (error) {
       lastError = error;
-      
-      // Only log errors in development or on final attempt
-      if (process.env.NODE_ENV === 'development' || attempt === retries) {
-        console.error(`[Email] Error sending password reset email:`, error.message);
-      }
+      console.error(`[Email] Error sending password reset email (attempt ${attempt + 1}/${retries + 1}):`, error.message);
       
       // Don't retry on authentication errors
       if (error.code === 'EAUTH') {
@@ -169,6 +170,7 @@ const sendPasswordResetEmail = async (email, resetToken, userName, retries = 2) 
       // Retry on connection/timeout errors
       if (attempt < retries && (error.code === 'ECONNECTION' || error.code === 'ETIMEDOUT' || error.message.includes('timeout'))) {
         const delay = 2000 * (attempt + 1); // Exponential backoff: 2s, 4s, 6s
+        console.log(`[Email] Retrying in ${delay}ms...`);
         await new Promise(resolve => setTimeout(resolve, delay));
         continue;
       }
