@@ -98,18 +98,18 @@ export const sendPromotionalEmail = async (email: string, campaign: string) => {
 // Email templates (for reference)
 export const emailTemplates = {
   welcome: {
-    subject: 'Welcome to FASHIONHUB! 🎉',
+    subject: 'Welcome to The North Weave! 🎉',
     body: `
       Hi {{name}},
       
-      Welcome to FASHIONHUB! We're excited to have you join our fashion community.
+      Welcome to The North Weave! We're excited to have you join our fashion community.
       
       As a welcome gift, use code WELCOME10 for 10% off your first order!
       
       Start shopping: {{shopUrl}}
       
       Happy shopping!
-      The FASHIONHUB Team
+      The North Weave Team
     `,
   },
   abandonedCart: {
@@ -125,7 +125,7 @@ export const emailTemplates = {
       
       Use code SAVE10 for an extra 10% off!
       
-      The FASHIONHUB Team
+      The North Weave Team
     `,
   },
   orderConfirmation: {
@@ -142,7 +142,7 @@ export const emailTemplates = {
       
       View order: {{orderUrl}}
       
-      The FASHIONHUB Team
+      The North Weave Team
     `,
   },
   flashSale: {
@@ -158,7 +158,7 @@ export const emailTemplates = {
       
       Sale ends in 24 hours!
       
-      The FASHIONHUB Team
+      The North Weave Team
     `,
   },
 }

@@ -14,8 +14,8 @@ const generateToken = (id) => {
     process.env.JWT_SECRET || 'your-secret-key', 
     {
       expiresIn: process.env.JWT_EXPIRE || '7d',
-      issuer: 'fashionhub-api',
-      audience: 'fashionhub-client',
+      issuer: 'thenorthweave-api',
+      audience: 'thenorthweave-client',
     }
   );
 };

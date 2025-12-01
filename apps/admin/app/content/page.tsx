@@ -853,7 +853,7 @@ function ContactPageEditor({ content, onSave }: { content: any, onSave: (data: a
       description: 'Have a question, feedback, or just want to say hello? We\'re here to help and would love to hear from you.',
     },
     contactMethods: [
-      { icon: 'Mail', title: 'Email Us', description: 'Send us an email anytime', contact: 'support@fashionhub.com', link: 'mailto:support@fashionhub.com', color: 'bg-blue-500' },
+      { icon: 'Mail', title: 'Email Us', description: 'Send us an email anytime', contact: 'support@thenorthweave.com', link: 'mailto:support@thenorthweave.com', color: 'bg-blue-500' },
       { icon: 'Phone', title: 'Call Us', description: 'Mon to Fri 9am to 6pm', contact: '+94 77 123 4567', link: 'tel:+94771234567', color: 'bg-green-500' },
       { icon: 'MapPin', title: 'Visit Us', description: 'Come say hello at our office', contact: '123 Fashion St, Colombo, Sri Lanka', link: 'https://www.google.com/maps', color: 'bg-purple-500' },
       { icon: 'Clock', title: 'Business Hours', description: 'We\'re here to help', contact: 'Mon - Sat: 9:00 AM - 8:00 PM', link: '#', color: 'bg-orange-500' },

@@ -42,9 +42,9 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* About */}
           <div>
-            <h3 className="text-white text-lg font-semibold mb-4">FashionHub</h3>
+            <h3 className="text-white text-lg font-semibold mb-4">The North Weave</h3>
             <p className="text-sm">
-              Your one-stop destination for modern fashion and style. Discover the latest trends
+              Premium fashion and style destination. Discover the latest trends
               and express your unique personality.
             </p>
           </div>
@@ -156,7 +156,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-gray-800 mt-8 pt-8 text-center text-sm">
-          <p>&copy; {new Date().getFullYear()} FashionHub. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} The North Weave. All rights reserved.</p>
         </div>
       </div>
     </footer>

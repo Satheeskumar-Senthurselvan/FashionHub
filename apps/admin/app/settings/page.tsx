@@ -47,8 +47,8 @@ function SettingsContent() {
   const activeTab = searchParams.get('tab') || 'standard'
   const [settings, setSettings] = useState({
     // General
-    siteTitle: 'FashionHub',
-    siteDescription: 'Your one-stop shop for modern fashion',
+    siteTitle: 'The North Weave',
+    siteDescription: 'Premium Fashion & Style',
     logo: '',
     favicon: '',
     contactEmail: '',

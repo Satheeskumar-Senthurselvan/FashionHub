@@ -167,7 +167,7 @@ export default function PrivacyPage() {
                 If you have any questions about this Privacy Policy, please contact us:
               </p>
               <p className="text-gray-600 dark:text-gray-400">
-                Email: support@fashionhub.com<br />
+                Email: support@thenorthweave.com<br />
                 Phone: +94 77 123 4567
               </p>
             </motion.div>
