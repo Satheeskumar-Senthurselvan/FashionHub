@@ -16,7 +16,7 @@ const helmet = require('helmet');
 // General API rate limiter
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // Limit each IP to 100 requests per windowMs
+  max: 10000, // Limit each IP to 100 requests per windowMs
   message: {
     error: 'Too many requests from this IP, please try again later.',
   },
@@ -27,7 +27,7 @@ const apiLimiter = rateLimit({
 // Strict rate limiter for authentication endpoints
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 2000, // Limit each IP to 10 requests per windowMs (increased from 5)
+  max: 20000, // Limit each IP to 10 requests per windowMs (increased from 5)
   message: {
     error: 'Too many authentication attempts, please try again after 15 minutes.',
   },
@@ -39,7 +39,7 @@ const authLimiter = rateLimit({
 // Strict rate limiter for password reset
 const passwordResetLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 3, // Limit each IP to 3 requests per hour
+  max: 30, // Limit each IP to 3 requests per hour
   message: {
     error: 'Too many password reset attempts, please try again later.',
   },
@@ -48,7 +48,7 @@ const passwordResetLimiter = rateLimit({
 // Rate limiter for file uploads
 const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 20, // Limit each IP to 20 uploads per hour
+  max: 200, // Limit each IP to 20 uploads per hour
   message: {
     error: 'Too many file uploads, please try again later.',
   },
