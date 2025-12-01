@@ -37,8 +37,8 @@ const sendPasswordResetEmail = async (email, resetToken, userName) => {
   try {
     const transporter = createTransporter();
     
-    // Verify connection before sending
-    await transporter.verify();
+    // Skip verify() for faster email sending - nodemailer will handle connection errors
+    // await transporter.verify();
     
     // Get frontend URL from environment or use default
     const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:3000';
