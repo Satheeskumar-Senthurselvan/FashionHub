@@ -110,6 +110,14 @@ const userSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
   },
+  passwordResetToken: {
+    type: String,
+    default: null,
+  },
+  passwordResetExpires: {
+    type: Date,
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -121,6 +129,7 @@ const userSchema = new mongoose.Schema({
 userSchema.index({ role: 1 }); // Role-based queries
 userSchema.index({ createdAt: -1 }); // Sort by registration date
 userSchema.index({ isArchived: 1 }); // Filter archived users
+userSchema.index({ passwordResetToken: 1 }); // Password reset token lookup
 
 userSchema.pre('save', async function(next) {
   // Only hash password if it's modified and exists (not for OAuth users)

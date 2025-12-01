@@ -104,9 +104,20 @@ export default function RegisterPage() {
       return
     }
 
-    if (formData.password.length < 6) {
+    if (formData.password.length < 8) {
       setPasswordError(true)
-      setError('Password must be at least 6 characters')
+      setError('Password must be at least 8 characters')
+      return
+    }
+
+    // Check password requirements
+    const hasUpperCase = /[A-Z]/.test(formData.password)
+    const hasLowerCase = /[a-z]/.test(formData.password)
+    const hasNumber = /\d/.test(formData.password)
+    
+    if (!hasUpperCase || !hasLowerCase || !hasNumber) {
+      setPasswordError(true)
+      setError('Password must contain at least one uppercase letter, one lowercase letter, and one number')
       return
     }
 
@@ -128,9 +139,26 @@ export default function RegisterPage() {
       toast.success('Account created successfully!')
       router.push('/')
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Registration failed'
-      setError(errorMessage)
-      toast.error(errorMessage)
+      console.error('Registration error:', error)
+      
+      // Handle validation errors
+      if (error.response?.data?.errors) {
+        const validationErrors = error.response.data.errors
+        const firstError = validationErrors[0]?.msg || validationErrors[0]?.message || 'Validation failed'
+        setError(firstError)
+        toast.error(firstError)
+        
+        // Set specific field errors
+        validationErrors.forEach((err: any) => {
+          if (err.path === 'email') setEmailError(true)
+          if (err.path === 'password') setPasswordError(true)
+          if (err.path === 'name') setError('Name: ' + err.msg)
+        })
+      } else {
+        const errorMessage = error.response?.data?.message || error.response?.data?.error || 'Registration failed'
+        setError(errorMessage)
+        toast.error(errorMessage)
+      }
     } finally {
       setIsLoading(false)
     }

@@ -43,23 +43,18 @@ const connectDB = async () => {
   try {
     const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/clothing-shop';
     
+    // Disable mongoose buffering - fail fast if not connected
+    mongoose.set('bufferCommands', false);
+    
+    // Connection event handlers (set before connecting)
+    mongoose.connection.on('error', (err) => {
+      console.error('MongoDB connection error:', err.message);
+    });
+    
     // Connect to MongoDB with optimized connection options
     const conn = await mongoose.connect(MONGODB_URI, connectionOptions);
     
     console.log(`MongoDB Connected: ${conn.connection.host}`);
-    
-    // Connection event handlers
-    mongoose.connection.on('connected', () => {
-      console.log('MongoDB connection established');
-    });
-    
-    mongoose.connection.on('error', (err) => {
-      console.error('MongoDB connection error:', err);
-    });
-    
-    mongoose.connection.on('disconnected', () => {
-      console.warn('MongoDB disconnected');
-    });
     
     // Graceful shutdown
     process.on('SIGINT', async () => {
@@ -70,8 +65,12 @@ const connectDB = async () => {
     
     return conn;
   } catch (error) {
-    console.error('MongoDB connection error:', error);
-    process.exit(1);
+    console.error('MongoDB connection failed:', error.message);
+    
+    // Don't exit in development - allow server to start but operations will fail
+    if (process.env.NODE_ENV === 'production') {
+      process.exit(1);
+    }
   }
 };
 

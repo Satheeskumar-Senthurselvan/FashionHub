@@ -11,7 +11,9 @@
     "verify-admin": "node scripts/verifyAdmin.js",
     "normalize-gmail": "node scripts/normalizeGmailEmails.js",
     "create-test-user": "node scripts/createTestUser.js",
-    "seed": "node scripts/seedData.js"
+    "create-user": "node scripts/createUser.js",
+    "seed": "node scripts/seedData.js",
+    "test-email": "node scripts/testEmail.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
