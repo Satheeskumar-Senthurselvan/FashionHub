@@ -57,7 +57,9 @@ router.post('/register', validateRegistration, async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('❌ Registration error:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Registration error:', error.message);
+    }
     res.status(500).json({ 
       message: error.message || 'Registration failed',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
@@ -181,7 +183,9 @@ router.post('/login', validateLogin, async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Login error:', error.message);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Login error:', error.message);
+    }
     
     res.status(500).json({ 
       error: 'Login failed',
@@ -229,12 +233,16 @@ router.get('/google/callback',
       failureRedirect: false // Handle failure manually
     }, (err, user, info) => {
       if (err) {
-        console.error('[Google OAuth] Authentication error:', err.message);
+        if (process.env.NODE_ENV === 'development') {
+          console.error('[Google OAuth] Authentication error:', err.message);
+        }
         const frontendUrl = getFrontendUrl();
         return res.redirect(`${frontendUrl}/login?error=google_auth_failed`);
       }
       if (!user) {
-        console.error('[Google OAuth] Authentication failed');
+        if (process.env.NODE_ENV === 'development') {
+          console.error('[Google OAuth] Authentication failed');
+        }
         const frontendUrl = getFrontendUrl();
         return res.redirect(`${frontendUrl}/login?error=google_auth_failed`);
       }
@@ -291,7 +299,9 @@ router.get('/google/callback',
       
       res.redirect(redirectUrl);
     } catch (error) {
-      console.error('Google OAuth callback error:', error);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Google OAuth callback error:', error.message);
+      }
       const frontendUrl = process.env.FRONTEND_URL || 
                          process.env.NEXT_PUBLIC_FRONTEND_URL ||
                          process.env.WEB_URL ||
@@ -400,32 +410,23 @@ router.post('/forgot-password', async (req, res) => {
     // Send password reset email asynchronously (non-blocking)
     // This allows us to respond immediately to the user
     sendPasswordResetEmail(user.email, resetToken, user.name)
-      .then(() => {
-        // Email sent successfully - console log for debugging
-        console.log(`✅ Password reset email sent to ${user.email}`);
-      })
       .catch((emailError) => {
-        // Enhanced error logging for production debugging
-        console.error('❌ Error sending password reset email:');
-        console.error('   Email:', user.email);
-        console.error('   Error:', emailError.message);
-        console.error('   Error Code:', emailError.code || 'N/A');
-        console.error('   Stack:', emailError.stack);
+        // Log errors (only critical info in production)
+        if (process.env.NODE_ENV === 'development') {
+          console.error('❌ Error sending password reset email:', emailError.message);
+        } else {
+          console.error('❌ Error sending password reset email:', emailError.message);
+        }
         
         // Check if it's a configuration error
         if (emailError.message.includes('configuration is missing')) {
           console.error('🔴 CRITICAL: Email is not configured in production!');
-          console.error('   Please set the following environment variables in Railway/Render:');
-          console.error('   - SMTP_USER or EMAIL_USER');
-          console.error('   - SMTP_PASS or EMAIL_PASS');
-          console.error('   - SMTP_HOST (optional, defaults to smtp.gmail.com)');
-          console.error('   - FRONTEND_URL (your production frontend URL)');
         }
         
         // Clear the reset token if email failed (in background)
         user.passwordResetToken = null;
         user.passwordResetExpires = null;
-        user.save().catch(err => console.error('Error clearing reset token:', err));
+        user.save().catch(() => {}); // Silently fail
       });
 
     // Return success immediately (don't reveal if user exists)
@@ -433,7 +434,9 @@ router.post('/forgot-password', async (req, res) => {
       message: 'If an account with that email exists, a password reset link has been sent.' 
     });
   } catch (error) {
-    console.error('Forgot password error:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Forgot password error:', error.message);
+    }
     res.status(500).json({ 
       message: 'An error occurred. Please try again later.' 
     });
@@ -460,7 +463,9 @@ router.get('/verify-reset-token/:token', async (req, res) => {
 
     res.json({ valid: true, message: 'Token is valid' });
   } catch (error) {
-    console.error('Verify reset token error:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Verify reset token error:', error.message);
+    }
     res.status(500).json({ valid: false, message: 'An error occurred' });
   }
 });
@@ -503,8 +508,10 @@ router.post('/reset-password', async (req, res) => {
     try {
       await sendPasswordResetSuccessEmail(user.email, user.name);
     } catch (emailError) {
-      // Don't fail the request if email fails
-      console.error('Error sending password reset success email:', emailError);
+      // Don't fail the request if email fails - only log in development
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Error sending password reset success email:', emailError.message);
+      }
     }
 
     // Log password reset
@@ -523,7 +530,9 @@ router.post('/reset-password', async (req, res) => {
 
     res.json({ message: 'Password has been reset successfully. You can now login with your new password.' });
   } catch (error) {
-    console.error('Reset password error:', error);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Reset password error:', error.message);
+    }
     res.status(500).json({ 
       message: 'An error occurred while resetting password. Please try again.' 
     });

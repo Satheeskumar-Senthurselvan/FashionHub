@@ -95,20 +95,57 @@ const corsOptions = {
     // Allow requests with no origin (mobile apps, Postman, OAuth callbacks, etc.)
     if (!origin) return callback(null, true);
     
-    const allowedOrigins = process.env.ALLOWED_ORIGINS 
-      ? process.env.ALLOWED_ORIGINS.split(',').map(origin => origin.trim())
-      : process.env.NODE_ENV === 'production' 
-        ? [] // Production should always set ALLOWED_ORIGINS
-        : ['http://localhost:3000', 'http://localhost:3001'];
+    // Build allowed origins list
+    let allowedOrigins = [];
     
-    // Always allow OAuth callbacks from Google (no origin check for OAuth redirects)
+    // Add origins from ALLOWED_ORIGINS env var
+    if (process.env.ALLOWED_ORIGINS) {
+      allowedOrigins = process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim());
+    }
+    
+    // In production, also check FRONTEND_URL and NEXT_PUBLIC_FRONTEND_URL
+    if (process.env.NODE_ENV === 'production') {
+      const frontendUrl = process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_FRONTEND_URL;
+      if (frontendUrl) {
+        // Add both http and https versions, and with/without trailing slash
+        const cleanUrl = frontendUrl.trim().replace(/\/$/, '');
+        allowedOrigins.push(cleanUrl);
+        allowedOrigins.push(cleanUrl.replace('http://', 'https://'));
+        allowedOrigins.push(cleanUrl.replace('https://', 'http://'));
+      }
+    } else {
+      // Development defaults
+      if (allowedOrigins.length === 0) {
+        allowedOrigins = ['http://localhost:3000', 'http://localhost:3001'];
+      }
+    }
+    
+    // Always allow OAuth callbacks from Google
     if (origin.includes('accounts.google.com') || origin.includes('google.com') || origin.includes('googleapis.com')) {
       return callback(null, true);
     }
     
-    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+    // Check if origin is allowed
+    const isAllowed = allowedOrigins.some(allowed => {
+      // Exact match
+      if (origin === allowed) return true;
+      // Match without protocol
+      if (origin.replace(/^https?:\/\//, '') === allowed.replace(/^https?:\/\//, '')) return true;
+      // Match with/without www
+      const originNoWww = origin.replace(/^https?:\/\/(www\.)?/, '');
+      const allowedNoWww = allowed.replace(/^https?:\/\/(www\.)?/, '');
+      if (originNoWww === allowedNoWww) return true;
+      return false;
+    });
+    
+    if (isAllowed || process.env.NODE_ENV === 'development') {
       callback(null, true);
     } else {
+      // Only log CORS rejections in development
+      if (process.env.NODE_ENV === 'development') {
+        console.warn(`[CORS] Rejected origin: ${origin}`);
+        console.warn(`[CORS] Allowed origins: ${allowedOrigins.join(', ')}`);
+      }
       callback(new Error('Not allowed by CORS'));
     }
   },
