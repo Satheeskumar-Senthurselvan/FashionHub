@@ -28,14 +28,14 @@ const createTransporter = () => {
       user: smtpUser,
       pass: smtpPass,
     },
-    // Connection timeout settings
-    connectionTimeout: 10000, // 10 seconds
-    greetingTimeout: 10000, // 10 seconds
-    socketTimeout: 10000, // 10 seconds
+    // Connection timeout settings (increased for production environments)
+    connectionTimeout: 30000, // 30 seconds
+    greetingTimeout: 30000, // 30 seconds
+    socketTimeout: 30000, // 30 seconds
     // Retry settings
-    pool: true,
+    pool: false, // Disable pooling to avoid connection issues
     maxConnections: 1,
-    maxMessages: 3,
+    maxMessages: 1,
     // Add debug option for development
     debug: process.env.NODE_ENV === 'development',
     logger: process.env.NODE_ENV === 'development',

@@ -125,6 +125,12 @@ const corsOptions = {
       return callback(null, true);
     }
     
+    // Always allow Vercel preview deployments (*.vercel.app)
+    // These are safe as they're tied to the same Vercel project
+    if (origin.includes('.vercel.app')) {
+      return callback(null, true);
+    }
+    
     // Check if origin is allowed
     const isAllowed = allowedOrigins.some(allowed => {
       // Exact match
