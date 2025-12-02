@@ -309,7 +309,7 @@ export default function LoginPage() {
 
                 {/* Google Login Button */}
                 <a
-                  href={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5000'}/api/auth/google`}
+                  href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'}/auth/google`}
                   className="w-full px-6 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl font-semibold hover:border-gray-300 dark:hover:border-gray-600 transition-all flex items-center justify-center gap-3 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
