@@ -20,43 +20,65 @@ export default function CategoriesShowcase() {
       // Fetch all categories
       const categoriesResponse = await api.get('/categories')
       const allCategories = categoriesResponse.data || []
-      console.log('[CategoriesShowcase] All categories:', allCategories.length)
       
       // Filter out archived categories
       const activeCategories = allCategories.filter((cat: any) => !cat.isArchived)
-      console.log('[CategoriesShowcase] Active categories:', activeCategories.length)
       
-      // Check which categories have products
-      const categoriesWithProducts = await Promise.all(
-        activeCategories.map(async (category: any) => {
-          try {
-            // Use category._id (ObjectId) for the query, not slug
-            const categoryId = category._id || category.id
-            console.log(`[CategoriesShowcase] Checking category: ${category.name} (ID: ${categoryId})`)
-            
-            // Check if category has products by fetching with limit=1
-            const productsResponse = await api.get('/products', {
-              params: {
-                category: categoryId,
-                limit: 1
+      // Batch check which categories have products
+      const categoryIds = activeCategories.map((cat: any) => cat._id || cat.id)
+      
+      let hasProductsMap: Record<string, boolean> = {}
+      try {
+        // Use batch endpoint to check all categories at once
+        const response = await api.post('/categories/check-products', {
+          categoryIds,
+        })
+        hasProductsMap = response.data?.hasProducts || {}
+      } catch (error: any) {
+        console.warn('[CategoriesShowcase] Failed to batch check products, falling back to individual checks:', error.message)
+        // Fallback to individual checks if batch fails
+        const fallbackResults = await Promise.allSettled(
+          activeCategories.map(async (category: any) => {
+            try {
+              const categoryId = category._id || category.id
+              const productsResponse = await api.get('/products', {
+                params: {
+                  category: categoryId,
+                  limit: 1
+                }
+              })
+              return {
+                categoryId: categoryId.toString(),
+                hasProducts: productsResponse.data?.products?.length > 0
               }
-            })
-            const hasProducts = productsResponse.data?.products?.length > 0
-            console.log(`[CategoriesShowcase] Category ${category.name} has products:`, hasProducts)
-            return { category, hasProducts }
-          } catch (error: any) {
-            console.error(`[CategoriesShowcase] Error checking products for category ${category.name}:`, error?.response?.data || error.message)
-            return { category, hasProducts: false }
+            } catch {
+              return {
+                categoryId: (category._id || category.id).toString(),
+                hasProducts: false
+              }
+            }
+          })
+        )
+        fallbackResults.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            hasProductsMap[result.value.categoryId] = result.value.hasProducts
+          } else {
+            hasProductsMap[categoryIds[index]?.toString()] = false
           }
         })
-      )
+      }
+      
+      // Map results back to categories
+      const categoriesWithProducts = activeCategories.map((category: any) => {
+        const categoryId = (category._id || category.id).toString()
+        const hasProducts = hasProductsMap[categoryId] || false
+        return { category, hasProducts }
+      })
       
       // Filter to only categories with products
       const validCategories = categoriesWithProducts
         .filter((item: any) => item.hasProducts)
         .map((item: any) => item.category)
-      
-      console.log('[CategoriesShowcase] Categories with products:', validCategories.length)
       
       // Sort: featured first, then by order, then by name
       const sortedCategories = validCategories.sort((a: any, b: any) => {
@@ -70,7 +92,6 @@ export default function CategoriesShowcase() {
       
       // Show top 4 categories with products
       const categoriesToShow = sortedCategories.slice(0, 4)
-      console.log('[CategoriesShowcase] Final categories to display:', categoriesToShow.length, categoriesToShow.map((c: any) => c.name))
       setCategories(categoriesToShow)
     } catch (error: any) {
       console.error('[CategoriesShowcase] Error fetching categories:', error?.response?.data || error.message)

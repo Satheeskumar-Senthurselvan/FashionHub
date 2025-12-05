@@ -169,7 +169,7 @@ export default function ProductsPage() {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.6 }}
-                  className="sticky top-24 z-10"
+                  className="sticky top-32 z-40"
                 >
                   <div className="flex items-center gap-3 mb-4 lg:hidden">
                     <Filter className="w-5 h-5 text-gray-600 dark:text-gray-400" />

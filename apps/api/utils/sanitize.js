@@ -74,8 +74,56 @@ const sanitizeConfig = {
 };
 
 /**
+ * Convert markdown syntax to HTML
+ * Handles common markdown patterns like **bold**, *italic*, etc.
+ * Works with content that may already have HTML tags
+ */
+function markdownToHtml(text) {
+  if (!text || typeof text !== 'string') {
+    return '';
+  }
+
+  let html = text;
+
+  // Check if content already has HTML tags (like <h2>, <p>, etc.)
+  const hasHtmlTags = /<[a-z][^>]*>/i.test(html);
+  
+  if (hasHtmlTags) {
+    // Content has HTML tags, just convert markdown within text nodes
+    // Convert **bold** to <strong>bold</strong>
+    html = html.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
+    // Convert *italic* to <em>italic</em> (but avoid conflicts with **)
+    html = html.replace(/(?<!\*)\*([^*]+?)\*(?!\*)/g, '<em>$1</em>');
+  } else {
+    // No HTML tags, convert markdown and add HTML structure
+    // Convert **bold** to <strong>bold</strong>
+    html = html.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
+    
+    // Convert *italic* to <em>italic</em>
+    html = html.replace(/(?<!\*)\*([^*]+?)\*(?!\*)/g, '<em>$1</em>');
+    
+    // Split by double newlines for paragraphs
+    html = html.split(/\n\n+/).map(paragraph => {
+      const trimmed = paragraph.trim();
+      if (trimmed) {
+        // Check if it looks like a heading (starts with #)
+        if (trimmed.match(/^#+\s/)) {
+          const level = trimmed.match(/^(#+)\s/)?.[1].length || 1;
+          const text = trimmed.replace(/^#+\s/, '');
+          return `<h${Math.min(level, 6)}>${text}</h${Math.min(level, 6)}>`;
+        }
+        return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
+      }
+      return '';
+    }).filter(p => p).join('\n');
+  }
+
+  return html;
+}
+
+/**
  * Sanitize blog content HTML on the server side
- * @param {string|null|undefined} html - Raw HTML content to sanitize
+ * @param {string|null|undefined} html - Raw HTML content to sanitize (may contain markdown)
  * @returns {string} Sanitized HTML safe for rendering
  */
 function sanitizeBlogContent(html) {
@@ -83,8 +131,11 @@ function sanitizeBlogContent(html) {
     return '';
   }
 
-  // Sanitize the HTML
-  const clean = sanitizeHtml(html, sanitizeConfig);
+  // First, convert markdown to HTML
+  const markdownConverted = markdownToHtml(html);
+
+  // Then sanitize the HTML
+  const clean = sanitizeHtml(markdownConverted, sanitizeConfig);
 
   return clean;
 }

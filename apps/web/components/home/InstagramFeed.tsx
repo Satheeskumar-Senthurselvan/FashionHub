@@ -62,7 +62,15 @@ export default function InstagramFeed() {
         console.error('Error fetching Instagram feed:', error)
       }
     }
-    // Default feed - will be updated when Instagram URL is fetched
+    
+    // In production, don't show dummy data - return empty array
+    // Only show defaults in development for testing
+    if (process.env.NODE_ENV === 'production') {
+      setFeed([])
+      return
+    }
+    
+    // Development fallback only
     const defaultUrl = instagramUrl || 'https://instagram.com'
     setFeed([
       { image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=300', link: defaultUrl },
@@ -70,6 +78,11 @@ export default function InstagramFeed() {
       { image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=300', link: defaultUrl },
       { image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=300', link: defaultUrl },
     ])
+  }
+
+  // Hide section if no feed in production
+  if (feed.length === 0 && process.env.NODE_ENV === 'production') {
+    return null
   }
 
   return (

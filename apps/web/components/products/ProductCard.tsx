@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, memo } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -37,15 +37,17 @@ interface ProductCardProps {
   showQuickView?: boolean
   showWishlist?: boolean
   className?: string
+  reviewCount?: number
 }
 
-export default function ProductCard({
+function ProductCard({
   product,
   index = 0,
   variant = 'grid',
   showQuickView = true,
   showWishlist = true,
-  className = ''
+  className = '',
+  reviewCount = 0
 }: ProductCardProps) {
   const [isClient, setIsClient] = useState(false)
   const [quickViewProduct, setQuickViewProduct] = useState<any>(null)
@@ -284,6 +286,42 @@ export default function ProductCard({
           </div>
         </Link>
         <div className={variant === 'compact' ? 'p-4' : 'p-3'}>
+          {variant === 'grid' ? (
+            <>
+              {/* Product Name - Centered */}
+              <Link href={`/products/${product.slug || product._id}`}>
+                <h3 className="font-medium text-sm mb-2 text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors line-clamp-2 text-center">
+                  {product.name}
+                </h3>
+              </Link>
+              
+              {/* Price - Centered on One Line (No discount % on product page) */}
+              <div className="flex items-center justify-center gap-2 flex-wrap mb-2">
+                <>
+                  {/* Regular Price */}
+                  <span className="text-xs text-gray-500 dark:text-gray-400 line-through">
+                    {formatCurrency(hasActiveDiscount ? product.price : (product.compareAtPrice || product.price))}
+                  </span>
+                  
+                  {/* Sale Price */}
+                  <span className="text-base font-semibold text-primary-600 dark:text-primary-400">
+                    {formatCurrency(finalPrice)}
+                  </span>
+                </>
+              </div>
+              
+              {/* Reviews - Centered */}
+              <div className="flex items-center justify-center gap-1 mb-3">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                ))}
+                <span className="text-xs text-gray-600 dark:text-gray-400 ml-1">
+                  {reviewCount || 0} {reviewCount === 1 ? 'review' : 'reviews'}
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
           <Link href={`/products/${product.slug || product._id}`}>
             <h3 className={`${variant === 'compact' ? 'font-semibold text-base' : 'font-medium text-sm'} mb-1.5 hover:text-primary-600 transition-colors ${variant === 'compact' ? 'line-clamp-2' : 'line-clamp-2'}`}>
               {product.name}
@@ -319,14 +357,6 @@ export default function ProductCard({
                   </span>
                 )}
               </div>
-              {variant !== 'compact' && (
-                <button
-                  onClick={handleAddToCart}
-                  className="p-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                >
-                  <ShoppingCart size={20} />
-                </button>
-              )}
             </div>
           </div>
           {variant === 'compact' && (
@@ -337,6 +367,8 @@ export default function ProductCard({
               <ShoppingCart className="w-5 h-5" />
               Add to Cart
             </button>
+              )}
+            </>
           )}
         </div>
       </motion.div>
@@ -350,4 +382,16 @@ export default function ProductCard({
     </>
   )
 }
+
+// Memoize component to prevent unnecessary re-renders
+export default memo(ProductCard, (prevProps, nextProps) => {
+  // Only re-render if these props change
+  return (
+    prevProps.product._id === nextProps.product._id &&
+    prevProps.product.price === nextProps.product.price &&
+    prevProps.product.discount === nextProps.product.discount &&
+    prevProps.reviewCount === nextProps.reviewCount &&
+    prevProps.variant === nextProps.variant
+  )
+})
 

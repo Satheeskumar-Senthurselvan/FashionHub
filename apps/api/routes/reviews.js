@@ -2,6 +2,7 @@ const express = require('express');
 const Review = require('../models/Review');
 const { auth, admin } = require('../middleware/auth');
 const { validateReview } = require('../middleware/validation');
+const { isConnected } = require('../config/database');
 
 const router = express.Router();
 
@@ -67,9 +68,82 @@ router.post('/', auth, validateReview, async (req, res) => {
   }
 });
 
+// Batch get review counts for multiple products (Public)
+router.post('/counts/batch', async (req, res) => {
+  try {
+    // Check if database is connected
+    if (!isConnected()) {
+      console.error('Database not connected. Cannot fetch review counts.');
+      return res.status(503).json({ 
+        error: 'Database not available',
+        message: 'The database connection is not available. Please try again later.',
+      });
+    }
+    
+    const { productIds } = req.body;
+    
+    if (!Array.isArray(productIds) || productIds.length === 0) {
+      return res.status(400).json({ 
+        error: 'Invalid request',
+        message: 'productIds must be a non-empty array',
+      });
+    }
+    
+    // Limit to 50 products per request to prevent abuse
+    const limitedIds = productIds.slice(0, 50);
+    
+    // Aggregate review counts for all products in one query
+    const reviewCounts = await Review.aggregate([
+      {
+        $match: {
+          product: { $in: limitedIds },
+          status: 'approved',
+          isArchived: { $ne: true },
+        }
+      },
+      {
+        $group: {
+          _id: '$product',
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+    
+    // Convert to object format for easy lookup
+    const countsMap = {};
+    reviewCounts.forEach((item) => {
+      countsMap[item._id.toString()] = item.count;
+    });
+    
+    // Ensure all requested product IDs are in the response (with 0 if no reviews)
+    const result = {};
+    limitedIds.forEach((productId) => {
+      const id = productId.toString();
+      result[id] = countsMap[id] || 0;
+    });
+    
+    res.json({ counts: result });
+  } catch (error) {
+    console.error('Error fetching batch review counts:', error);
+    res.status(500).json({ 
+      error: 'Failed to fetch review counts',
+      message: error.message,
+    });
+  }
+});
+
 // Get approved reviews for testimonials (Public)
 router.get('/testimonials', async (req, res) => {
   try {
+    // Check if database is connected
+    if (!isConnected()) {
+      console.error('Database not connected. Cannot fetch testimonials.');
+      return res.status(503).json({ 
+        error: 'Database not available',
+        message: 'The database connection is not available. Please try again later.',
+      });
+    }
+    
     const limit = parseInt(req.query.limit) || 10;
     const reviews = await Review.find({
       status: 'approved',

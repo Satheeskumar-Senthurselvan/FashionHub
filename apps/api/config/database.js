@@ -43,18 +43,30 @@ const connectDB = async () => {
   try {
     const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/clothing-shop';
     
-    // Disable mongoose buffering - fail fast if not connected
-    mongoose.set('bufferCommands', false);
+    // Enable mongoose buffering - queue commands until connected
+    // This prevents errors when routes are accessed before connection is established
+    mongoose.set('bufferCommands', true);
+    // Note: bufferMaxEntries is deprecated/removed in newer mongoose versions
+    // Buffering is enabled by default when bufferCommands is true
     
     // Connection event handlers (set before connecting)
     mongoose.connection.on('error', (err) => {
       console.error('MongoDB connection error:', err.message);
     });
     
+    mongoose.connection.on('disconnected', () => {
+      console.warn('MongoDB disconnected. Attempting to reconnect...');
+    });
+    
+    mongoose.connection.on('reconnected', () => {
+      console.log('MongoDB reconnected successfully');
+    });
+    
     // Connect to MongoDB with optimized connection options
     const conn = await mongoose.connect(MONGODB_URI, connectionOptions);
     
     console.log(`MongoDB Connected: ${conn.connection.host}`);
+    console.log(`Database: ${conn.connection.name}`);
     
     // Graceful shutdown
     process.on('SIGINT', async () => {
@@ -96,6 +108,13 @@ const getConnectionStats = () => {
 };
 
 /**
+ * Check if database is connected
+ */
+const isConnected = () => {
+  return mongoose.connection.readyState === 1;
+};
+
+/**
  * Health check for database
  */
 const healthCheck = async () => {
@@ -125,6 +144,7 @@ module.exports = {
   connectDB,
   getConnectionStats,
   healthCheck,
+  isConnected,
   connectionOptions,
 };
 

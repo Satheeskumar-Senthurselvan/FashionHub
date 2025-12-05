@@ -13,6 +13,7 @@
     "@clothing-shop/ui": "*",
     "@clothing-shop/utils": "*",
     "axios": "^1.6.2",
+    "critters": "^0.0.23",
     "dompurify": "^3.3.0",
     "framer-motion": "^10.16.16",
     "lucide-react": "^0.303.0",

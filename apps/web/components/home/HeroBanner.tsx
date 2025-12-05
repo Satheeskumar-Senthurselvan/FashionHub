@@ -11,12 +11,14 @@ export default function HeroBanner() {
   const [banners, setBanners] = useState<any[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [imageErrors, setImageErrors] = useState<Set<number>>(new Set())
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     fetchBanners()
   }, [])
 
   const fetchBanners = async () => {
+    setLoading(true)
     try {
       const response = await api.get('/content/hero-banners')
       if (response.data?.data) {
@@ -31,10 +33,19 @@ export default function HeroBanner() {
         console.error('Error fetching banners:', error)
       }
       setDefaultBanners()
+    } finally {
+      setLoading(false)
     }
   }
   
   const setDefaultBanners = () => {
+    // In production, don't show dummy data - return empty array
+    // Only show defaults in development for testing
+    if (process.env.NODE_ENV === 'production') {
+      setBanners([])
+      return
+    }
+    // Development fallback only
     setBanners([
       {
         title: 'New Collection 2024',
@@ -86,6 +97,29 @@ export default function HeroBanner() {
       }
     }
   }, [currentIndex, banners])
+
+  // Hide section if no banners in production (after loading)
+  if (!loading && banners.length === 0 && process.env.NODE_ENV === 'production') {
+    return null
+  }
+
+  // Loading skeleton
+  if (loading) {
+    return (
+      <div className="relative h-[70vh] md:h-[80vh] lg:h-[85vh] min-h-[600px] max-h-[1000px] overflow-hidden bg-gray-900 animate-pulse">
+        <div className="absolute inset-0 bg-gradient-to-b from-gray-800 via-gray-700 to-gray-900" />
+        <div className="relative z-10 h-full flex items-center">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <div className="max-w-2xl">
+              <div className="h-12 md:h-16 lg:h-20 w-3/4 bg-gray-600/50 rounded-lg mb-4" />
+              <div className="h-6 md:h-8 w-2/3 bg-gray-600/50 rounded-lg mb-6" />
+              <div className="h-12 md:h-14 w-32 bg-gray-600/50 rounded-lg" />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (banners.length === 0) return null
 

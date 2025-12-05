@@ -516,12 +516,12 @@ export default function ProductDetailPage() {
                 <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">
                   Size <span className="text-gray-500">({selectedSize || 'Select size'})</span>
                 </label>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2">
                   {sizes.map((size) => (
                     <button
                       key={size}
                       onClick={() => setSelectedSize(size)}
-                      className={`px-6 py-3 rounded-lg font-semibold transition-all border-2 ${
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border-2 ${
                         selectedSize === size
                           ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 shadow-md'
                           : 'border-gray-300 dark:border-gray-600 hover:border-primary-400 text-gray-700 dark:text-gray-300'
@@ -540,12 +540,12 @@ export default function ProductDetailPage() {
                 <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">
                   Color <span className="text-gray-500">({selectedColor || 'Select color'})</span>
                 </label>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2">
                   {colors.map((color) => (
                     <button
                       key={color}
                       onClick={() => setSelectedColor(color)}
-                      className={`px-6 py-3 rounded-lg font-semibold transition-all border-2 ${
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border-2 ${
                         selectedColor === color
                           ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 shadow-md'
                           : 'border-gray-300 dark:border-gray-600 hover:border-primary-400 text-gray-700 dark:text-gray-300'
@@ -561,19 +561,19 @@ export default function ProductDetailPage() {
             {/* Quantity */}
             <div>
               <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">Quantity</label>
-              <div className="flex items-center gap-4 w-fit">
+              <div className="flex items-center gap-3 w-fit">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="w-12 h-12 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-bold text-lg"
+                  className="w-10 h-10 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-semibold"
                 >
-                  <Minus className="w-5 h-5" />
+                  <Minus className="w-4 h-4" />
                 </button>
-                <span className="text-2xl font-bold w-12 text-center text-gray-900 dark:text-white">{quantity}</span>
+                <span className="text-xl font-bold w-10 text-center text-gray-900 dark:text-white">{quantity}</span>
                 <button
                   onClick={() => setQuantity(quantity + 1)}
-                  className="w-12 h-12 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-bold text-lg"
+                  className="w-10 h-10 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-semibold"
                 >
-                  <Plus className="w-5 h-5" />
+                  <Plus className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -593,27 +593,27 @@ export default function ProductDetailPage() {
 
             {/* Actions */}
             <div className="space-y-3">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 <button 
                   onClick={handleAddToCart} 
-                  className="flex-1 px-8 py-4 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center justify-center gap-2"
+                  className="flex-1 px-6 py-3 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg font-semibold hover:from-primary-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 flex items-center justify-center gap-2 text-sm"
                 >
-                  <ShoppingCart className="w-5 h-5" />
+                  <ShoppingCart className="w-4 h-4" />
                   Add to Cart
                 </button>
                 <button
                   onClick={handleWishlistToggle}
                   disabled={wishlistLoading}
-                  className={`w-14 h-14 border-2 rounded-lg transition-all flex items-center justify-center flex-shrink-0 ${
+                  className={`w-11 h-11 border-2 rounded-lg transition-all flex items-center justify-center flex-shrink-0 ${
                     isInWishlist
                       ? 'bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400'
                       : 'border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
                   }`}
                   title={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
                 >
-                  <Heart size={24} className={isInWishlist ? 'fill-current' : ''} />
+                  <Heart size={20} className={isInWishlist ? 'fill-current' : ''} />
                 </button>
-                <div className="w-14 h-14 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0">
+                <div className="w-11 h-11 border-2 border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0">
                   <SocialShare product={product} />
                 </div>
               </div>

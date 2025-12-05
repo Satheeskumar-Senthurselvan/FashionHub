@@ -1,8 +1,53 @@
 const express = require('express');
 const Category = require('../models/Category');
+const Product = require('../models/Product');
 const { auth, admin, staff } = require('../middleware/auth');
 
 const router = express.Router();
+
+// Batch check which categories have products (Public)
+router.post('/check-products', async (req, res) => {
+  try {
+    const { categoryIds } = req.body;
+    
+    if (!Array.isArray(categoryIds) || categoryIds.length === 0) {
+      return res.status(400).json({ 
+        error: 'Invalid request',
+        message: 'categoryIds must be a non-empty array',
+      });
+    }
+    
+    // Limit to 50 categories per request to prevent abuse
+    const limitedIds = categoryIds.slice(0, 50);
+    
+    // Check which categories have active products in one query
+    const categoriesWithProducts = await Product.distinct('category', {
+      category: { $in: limitedIds },
+      status: 'active',
+      isArchived: { $ne: true },
+    });
+    
+    // Convert to Set for fast lookup
+    const hasProductsSet = new Set(
+      categoriesWithProducts.map((id) => id.toString())
+    );
+    
+    // Build result object
+    const result = {};
+    limitedIds.forEach((categoryId) => {
+      const id = categoryId.toString();
+      result[id] = hasProductsSet.has(id);
+    });
+    
+    res.json({ hasProducts: result });
+  } catch (error) {
+    console.error('Error checking category products:', error);
+    res.status(500).json({ 
+      error: 'Failed to check category products',
+      message: error.message,
+    });
+  }
+});
 
 // Get all categories
 router.get('/', async (req, res) => {

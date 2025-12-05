@@ -45,18 +45,18 @@ export default function QuickCheckout({ product, quantity = 1, size, color }: Qu
       whileTap={{ scale: 0.98 }}
       onClick={handleQuickCheckout}
       disabled={isProcessing}
-      className="w-full px-6 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-bold hover:from-green-700 hover:to-emerald-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
+      className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
     >
       {isProcessing ? (
         <>
-          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
           Processing...
         </>
       ) : (
         <>
-          <Zap className="w-5 h-5" />
+          <Zap className="w-4 h-4" />
           Buy Now
-          <Lock className="w-4 h-4 opacity-75" />
+          <Lock className="w-3.5 h-3.5 opacity-75" />
         </>
       )}
     </motion.button>

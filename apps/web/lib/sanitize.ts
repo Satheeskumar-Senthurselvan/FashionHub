@@ -9,7 +9,7 @@ import DOMPurify from 'dompurify';
  * Configuration for blog content sanitization
  * Allows safe HTML tags for rich text formatting while blocking scripts and dangerous content
  */
-const sanitizeConfig: DOMPurify.Config = {
+const sanitizeConfig: Parameters<typeof DOMPurify.sanitize>[1] = {
   ALLOWED_TAGS: [
     'p', 'br', 'strong', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'img',
@@ -29,6 +29,25 @@ const sanitizeConfig: DOMPurify.Config = {
 };
 
 /**
+ * Decode HTML entities
+ * Converts &lt; to <, &gt; to >, &amp; to &, etc.
+ * Handles both single and double encoding
+ */
+function decodeHtmlEntities(html: string): string {
+  const textarea = document.createElement('textarea');
+  textarea.innerHTML = html;
+  let decoded = textarea.value;
+  
+  // If still encoded after first decode, try again (handles double encoding)
+  if (decoded.includes('&lt;') || decoded.includes('&gt;') || decoded.includes('&amp;')) {
+    textarea.innerHTML = decoded;
+    decoded = textarea.value;
+  }
+  
+  return decoded;
+}
+
+/**
  * Sanitize blog content HTML on the client side
  * @param html - Raw HTML content to sanitize
  * @returns Sanitized HTML safe for rendering
@@ -44,8 +63,23 @@ export function sanitizeBlogContent(html: string | null | undefined): string {
     return '';
   }
 
+  // First, decode HTML entities if the content appears to be encoded
+  // This handles cases where content might be double-encoded or escaped
+  let decodedHtml = html;
+  
+  // Check if content is HTML-encoded (contains entity codes)
+  // This is the most common case - content that's been escaped
+  const hasEncodedEntities = html.includes('&lt;') || html.includes('&gt;') || html.includes('&amp;');
+  
+  // If content has encoded entities, decode them
+  if (hasEncodedEntities) {
+    decodedHtml = decodeHtmlEntities(html);
+  }
+  // Otherwise, assume it's already valid HTML and use it as-is
+  // (React Quill saves content as HTML, and server sanitization should preserve it)
+
   // Sanitize the HTML
-  const clean = DOMPurify.sanitize(html, sanitizeConfig);
+  const clean = DOMPurify.sanitize(decodedHtml, sanitizeConfig);
 
   // Post-process to ensure external links have security attributes
   // DOMPurify should handle this, but we add extra safety
@@ -72,7 +106,7 @@ export function sanitizeBlogContent(html: string | null | undefined): string {
       // Always add noopener, noreferrer, and nofollow for external links
       const requiredAttrs = ['noopener', 'noreferrer', 'nofollow'];
       const existingAttrs = existingRel ? existingRel.split(/\s+/) : [];
-      const newRelAttrs = [...new Set([...existingAttrs, ...requiredAttrs])].join(' ');
+      const newRelAttrs = Array.from(new Set([...existingAttrs, ...requiredAttrs])).join(' ');
       
       if (relMatch) {
         return match.replace(/rel=["'][^"']*["']/, `rel="${newRelAttrs}"`);

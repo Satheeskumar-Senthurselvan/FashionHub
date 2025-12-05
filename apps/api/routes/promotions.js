@@ -6,9 +6,21 @@ const { body, validationResult } = require('express-validator')
 const { logActivity } = require('../utils/activityLogger')
 const { syncPromotionDiscount, syncAllPromotionDiscounts } = require('../utils/syncPromotionDiscount')
 
+// Helper function to check if MongoDB is connected
+function isMongoConnected() {
+  const mongoose = require('mongoose')
+  return mongoose.connection.readyState === 1 // 1 = connected
+}
+
 // Helper function to automatically deactivate expired promotions
 async function deactivateExpiredPromotions() {
   try {
+    // Check if MongoDB is connected before attempting operations
+    if (!isMongoConnected()) {
+      console.log('[Promotions] MongoDB not connected, skipping deactivation check')
+      return null
+    }
+    
     const now = new Date()
     const result = await Promotion.updateMany(
       {
@@ -25,7 +37,10 @@ async function deactivateExpiredPromotions() {
     }
     return result
   } catch (error) {
-    console.error('[Promotions] Error deactivating expired promotions:', error)
+    // Only log error if it's not a connection issue
+    if (error.name !== 'MongooseError' || !error.message.includes('before initial connection')) {
+      console.error('[Promotions] Error deactivating expired promotions:', error)
+    }
     return null
   }
 }
@@ -75,6 +90,14 @@ router.get('/', auth, admin, async (req, res) => {
 // Get active promotions (public)
 router.get('/active', async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (!isMongoConnected()) {
+      return res.status(503).json({ 
+        message: 'Database connection not available',
+        promotions: [] 
+      })
+    }
+    
     // Automatically deactivate expired promotions before fetching
     await deactivateExpiredPromotions()
     

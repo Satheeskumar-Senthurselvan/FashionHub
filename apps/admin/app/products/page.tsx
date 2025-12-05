@@ -1781,7 +1781,7 @@ function ProductForm({ product, categories, onClose, onSuccess }: ProductFormPro
               </label>
               <div className="mb-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
                 <p className="text-sm text-blue-800 dark:text-blue-300">
-                  <span className="font-semibold">Recommended Image Size (Matching Koskii):</span> Upload images with <strong>3:4 aspect ratio</strong> (0.75) matching Koskii's product images. Grid displays at 720px width (720x960px). 
+                  <span className="font-semibold">Recommended Image Size (Matching Koskii):</span> Upload images with <strong>3:4 aspect ratio</strong> (0.75) matching Koskii&apos;s product images. Grid displays at 720px width (720x960px). 
                   <br /><br />
                   <strong>Recommended Upload Sizes:</strong>
                   <br />• <strong>1440x1920px</strong> (optimal quality, 2x grid size)

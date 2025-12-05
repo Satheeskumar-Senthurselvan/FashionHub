@@ -9,6 +9,11 @@ import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { LoadingButton, LoadingSpinner, TableSkeleton } from '@clothing-shop/ui'
 import ImageUpload from '@/components/ImageUpload'
+import dynamic from 'next/dynamic'
+import 'react-quill/dist/quill.snow.css'
+
+// Dynamically import ReactQuill to avoid SSR issues
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
 export default function AdminBlogPage() {
   const router = useRouter()
@@ -203,16 +208,83 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
   const isArchived = post?.isArchived === true
   
   const [formData, setFormData] = useState({
-    title: post?.title || '',
-    slug: post?.slug || '',
-    content: post?.content || '',
-    excerpt: post?.excerpt || '',
-    featuredImage: post?.featuredImage || '',
-    category: post?.category || '',
-    tags: post?.tags?.join(', ') || '',
-    status: post?.status || 'draft',
+    title: '',
+    slug: '',
+    content: '',
+    excerpt: '',
+    featuredImage: '',
+    category: '',
+    tags: '',
+    status: 'draft',
   })
   const [isLoading, setIsLoading] = useState(false)
+  const [isEditorReady, setIsEditorReady] = useState(false)
+  const [loadingPost, setLoadingPost] = useState(false)
+
+  // Fetch full post data when editing
+  useEffect(() => {
+    const fetchFullPost = async () => {
+      if (post?._id) {
+        setLoadingPost(true)
+        try {
+          const response = await api.get(`/blog/${post._id}`)
+          const fetchedPost = response.data
+          
+          if (fetchedPost?.isArchived === true) {
+            toast.error('Cannot edit archived post. Please unarchive it first.')
+            onClose()
+            return
+          }
+          
+          // Ensure content is properly formatted for React Quill
+          let content = fetchedPost.content || ''
+          
+          // If content appears to be HTML-encoded, decode it
+          // React Quill expects raw HTML, not encoded HTML
+          if (content.includes('&lt;') || content.includes('&gt;') || content.includes('&amp;')) {
+            const textarea = document.createElement('textarea')
+            textarea.innerHTML = content
+            content = textarea.value
+          }
+          
+          setFormData({
+            title: fetchedPost.title || '',
+            slug: fetchedPost.slug || '',
+            content: content,
+            excerpt: fetchedPost.excerpt || '',
+            featuredImage: fetchedPost.featuredImage || '',
+            category: fetchedPost.category || '',
+            tags: fetchedPost.tags?.join(', ') || '',
+            status: fetchedPost.status || 'draft',
+          })
+          
+          // Set editor ready after content is loaded
+          setTimeout(() => setIsEditorReady(true), 200)
+        } catch (error: any) {
+          console.error('Error fetching post:', error)
+          toast.error('Failed to load post data')
+        } finally {
+          setLoadingPost(false)
+        }
+      } else {
+        // New post - reset form
+        setFormData({
+          title: '',
+          slug: '',
+          content: '',
+          excerpt: '',
+          featuredImage: '',
+          category: '',
+          tags: '',
+          status: 'draft',
+        })
+        // Set editor ready for new post
+        setTimeout(() => setIsEditorReady(true), 100)
+      }
+    }
+    
+    fetchFullPost()
+  }, [post?._id, onClose])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -272,6 +344,12 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
             </button>
           </div>
           
+          {loadingPost && (
+            <div className="mb-6 flex items-center justify-center py-8">
+              <LoadingSpinner size="lg" />
+            </div>
+          )}
+
           {isArchived && (
             <div className="mb-6 p-4 bg-orange-50 dark:bg-orange-900/20 border-2 border-orange-200 dark:border-orange-800 rounded-xl">
               <div className="flex items-start gap-3">
@@ -286,6 +364,7 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
             </div>
           )}
           
+          {!loadingPost && (
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-2 gap-6">
               <div>
@@ -333,14 +412,101 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
               <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
                 Content *
               </label>
-              <textarea
-                required
-                value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:border-primary-500 focus:ring-primary-500/20 bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-all resize-none"
-                rows={12}
-                placeholder="Write your blog post content here..."
-              />
+              <div className="mb-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <p className="text-xs text-blue-800 dark:text-blue-300 mb-1">
+                  <strong>Rich Text Editor:</strong> Format your content like a word document. Use the toolbar above to style your text.
+                </p>
+              </div>
+              <div className="rich-text-editor-wrapper">
+                {isEditorReady && (
+                  <ReactQuill
+                    key={post?._id || 'new'}
+                    theme="snow"
+                    value={formData.content || ''}
+                    onChange={(value) => setFormData({ ...formData, content: value })}
+                    modules={{
+                      toolbar: [
+                        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                        [{ 'script': 'sub'}, { 'script': 'super' }],
+                        [{ 'indent': '-1'}, { 'indent': '+1' }],
+                        [{ 'color': [] }, { 'background': [] }],
+                        [{ 'align': [] }],
+                        ['link', 'image'],
+                        ['clean']
+                      ],
+                    }}
+                    formats={[
+                      'header', 'bold', 'italic', 'underline', 'strike',
+                      'list', 'bullet', 'script', 'indent',
+                      'color', 'background', 'align',
+                      'link', 'image'
+                    ]}
+                    placeholder="Write your blog post content here..."
+                    className="bg-white dark:bg-gray-900"
+                  />
+                )}
+              </div>
+              <style jsx global>{`
+                .rich-text-editor-wrapper .ql-container {
+                  border-bottom-left-radius: 0.75rem;
+                  border-bottom-right-radius: 0.75rem;
+                  border: 2px solid rgb(229 231 235);
+                  min-height: 300px;
+                  font-size: 1rem;
+                }
+                .dark .rich-text-editor-wrapper .ql-container {
+                  border-color: rgb(55 65 81);
+                  background-color: rgb(17 24 39);
+                  color: rgb(243 244 246);
+                }
+                .rich-text-editor-wrapper .ql-toolbar {
+                  border-top-left-radius: 0.75rem;
+                  border-top-right-radius: 0.75rem;
+                  border: 2px solid rgb(229 231 235);
+                  border-bottom: none;
+                  background-color: rgb(249 250 251);
+                }
+                .dark .rich-text-editor-wrapper .ql-toolbar {
+                  border-color: rgb(55 65 81);
+                  background-color: rgb(31 41 55);
+                }
+                .rich-text-editor-wrapper .ql-toolbar .ql-stroke {
+                  stroke: rgb(107 114 128);
+                }
+                .dark .rich-text-editor-wrapper .ql-toolbar .ql-stroke {
+                  stroke: rgb(156 163 175);
+                }
+                .rich-text-editor-wrapper .ql-toolbar .ql-fill {
+                  fill: rgb(107 114 128);
+                }
+                .dark .rich-text-editor-wrapper .ql-toolbar .ql-fill {
+                  fill: rgb(156 163 175);
+                }
+                .rich-text-editor-wrapper .ql-toolbar button:hover,
+                .rich-text-editor-wrapper .ql-toolbar button.ql-active {
+                  color: rgb(99 102 241);
+                }
+                .dark .rich-text-editor-wrapper .ql-toolbar button:hover,
+                .dark .rich-text-editor-wrapper .ql-toolbar button.ql-active {
+                  color: rgb(129 140 248);
+                }
+                .rich-text-editor-wrapper .ql-editor {
+                  min-height: 300px;
+                  color: rgb(17 24 39);
+                }
+                .dark .rich-text-editor-wrapper .ql-editor {
+                  color: rgb(243 244 246);
+                }
+                .rich-text-editor-wrapper .ql-editor.ql-blank::before {
+                  color: rgb(156 163 175);
+                  font-style: normal;
+                }
+                .dark .rich-text-editor-wrapper .ql-editor.ql-blank::before {
+                  color: rgb(107 114 128);
+                }
+              `}</style>
             </div>
             
             <div className="grid grid-cols-3 gap-6">
@@ -418,6 +584,7 @@ function BlogPostForm({ post, onClose, onSuccess }: any) {
               </LoadingButton>
             </div>
           </form>
+          )}
         </div>
       </motion.div>
     </div>

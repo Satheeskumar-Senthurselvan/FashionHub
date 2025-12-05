@@ -26,8 +26,22 @@ router.get('/', auth, admin, async (req, res) => {
 })
 
 // Get public settings (client-side)
+// Helper function to check if MongoDB is connected
+function isMongoConnected() {
+  const mongoose = require('mongoose')
+  return mongoose.connection.readyState === 1 // 1 = connected
+}
+
 router.get('/public', async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (!isMongoConnected()) {
+      return res.status(503).json({ 
+        message: 'Database connection not available',
+        settings: {} 
+      })
+    }
+    
     const publicKeys = [
       'gaTrackingId',
       'siteName',

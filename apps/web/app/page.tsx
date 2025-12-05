@@ -1,17 +1,34 @@
 import { Metadata } from 'next'
-
-export const dynamic = 'force-dynamic'
+import dynamic from 'next/dynamic'
+import { Suspense } from 'react'
 import HeroBanner from '@/components/home/HeroBanner'
 import FeaturedProducts from '@/components/home/FeaturedProducts'
 import NewArrivals from '@/components/home/NewArrivals'
 import BestSellers from '@/components/home/BestSellers'
-import Testimonials from '@/components/home/Testimonials'
-import Newsletter from '@/components/home/Newsletter'
-import InstagramFeed from '@/components/home/InstagramFeed'
-import FacebookFeed from '@/components/home/FacebookFeed'
 import FlashSales from '@/components/marketing/FlashSales'
 import CategoriesShowcase from '@/components/home/CategoriesShowcase'
 import { generateTitle, generateDescription, generateCanonical } from '@/lib/seo'
+
+// Lazy load heavy components below the fold
+const Testimonials = dynamic(() => import('@/components/home/Testimonials'), {
+  loading: () => <div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: true,
+})
+
+const Newsletter = dynamic(() => import('@/components/home/Newsletter'), {
+  loading: () => <div className="h-32 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: true,
+})
+
+const InstagramFeed = dynamic(() => import('@/components/home/InstagramFeed'), {
+  loading: () => <div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: false, // Social feeds can be client-only
+})
+
+const FacebookFeed = dynamic(() => import('@/components/home/FacebookFeed'), {
+  loading: () => <div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: false, // Social feeds can be client-only
+})
 
 export const metadata: Metadata = {
   title: generateTitle(),
@@ -75,27 +92,35 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Testimonials Section */}
+      {/* Testimonials Section - Lazy Loaded */}
       <section className="py-12 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
         <div className="container mx-auto px-4">
-          <Testimonials />
+          <Suspense fallback={<div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />}>
+            <Testimonials />
+          </Suspense>
         </div>
       </section>
 
-      {/* Social Media Section - Instagram & Facebook */}
+      {/* Social Media Section - Instagram & Facebook - Lazy Loaded */}
       <section className="py-12 bg-white dark:bg-gray-900">
         <div className="container mx-auto px-4">
           <div className="grid md:grid-cols-2 gap-8">
-            <InstagramFeed />
-            <FacebookFeed />
+            <Suspense fallback={<div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />}>
+              <InstagramFeed />
+            </Suspense>
+            <Suspense fallback={<div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />}>
+              <FacebookFeed />
+            </Suspense>
           </div>
         </div>
       </section>
 
-      {/* Newsletter Section */}
+      {/* Newsletter Section - Lazy Loaded */}
       <section className="py-12 bg-gradient-to-r from-primary-600 via-primary-700 to-purple-600 text-white">
         <div className="container mx-auto px-4">
-          <Newsletter />
+          <Suspense fallback={<div className="h-32 animate-pulse bg-white/20 rounded-lg" />}>
+            <Newsletter />
+          </Suspense>
         </div>
       </section>
     </div>

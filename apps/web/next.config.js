@@ -16,13 +16,39 @@ const nextConfig = {
   },
   // Skip static optimization for pages that use dynamic features
   output: 'standalone',
+  // Performance optimizations
+  compress: true,
+  poweredByHeader: false,
+  // Image optimization with remotePatterns (replaces deprecated domains)
   images: {
-    domains: [
-      ...(process.env.NODE_ENV === 'development' ? ['localhost'] : []),
-      'res.cloudinary.com', 
-      'images.unsplash.com', 
-      'lh3.googleusercontent.com'
+    remotePatterns: [
+      ...(process.env.NODE_ENV === 'development' 
+        ? [{ protocol: 'http', hostname: 'localhost', port: '5001', pathname: '/uploads/**' }]
+        : []),
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com',
+        pathname: '/**',
+      },
     ],
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    minimumCacheTTL: 60,
+  },
+  // Experimental features for better performance
+  experimental: {
+    optimizeCss: true,
   },
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api',
@@ -79,6 +105,10 @@ const nextConfig = {
               "frame-src 'self' https://www.google.com https://maps.google.com https://www.google.com/maps https://accounts.google.com",
               "frame-ancestors 'self'",
             ].join('; ')
+          },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable'
           }
         ],
       },

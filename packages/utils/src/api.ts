@@ -1,6 +1,9 @@
-import axios from 'axios'
+import axios, { AxiosInstance, AxiosRequestConfig } from 'axios'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'
+
+// Request deduplication cache
+const pendingRequests = new Map<string, Promise<any>>()
 
 const api = axios.create({
   baseURL: API_URL,
@@ -32,11 +35,11 @@ api.interceptors.request.use((config) => {
       }
     }
     
-    // Debug logging (remove in production)
+    // Debug logging (only in development, properly formatted)
     if (process.env.NODE_ENV === 'development') {
       console.log('API Request:', {
         url: config.url,
-        method: config.method,
+        method: config.method?.toUpperCase(),
         hasAuth: !!config.headers.Authorization,
         isFormData: config.data instanceof FormData
       })
@@ -46,6 +49,38 @@ api.interceptors.request.use((config) => {
 }, (error) => {
   return Promise.reject(error)
 })
+
+// Request deduplication wrapper for GET requests
+const originalGet = api.get.bind(api)
+api.get = function(url: string, config?: AxiosRequestConfig) {
+  if (typeof window === 'undefined') {
+    return originalGet(url, config)
+  }
+  
+  const requestKey = `GET:${url}:${JSON.stringify(config?.params || {})}`
+  const pendingRequest = pendingRequests.get(requestKey)
+  
+  if (pendingRequest) {
+    return pendingRequest
+  }
+  
+  const requestPromise = originalGet(url, config)
+    .then((response) => {
+      // Remove from pending after response
+      setTimeout(() => {
+        pendingRequests.delete(requestKey)
+      }, 100)
+      return response
+    })
+    .catch((error) => {
+      // Remove from pending on error
+      pendingRequests.delete(requestKey)
+      throw error
+    })
+  
+  pendingRequests.set(requestKey, requestPromise)
+  return requestPromise
+}
 
 // Handle errors gracefully
 api.interceptors.response.use(
