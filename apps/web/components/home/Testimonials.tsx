@@ -150,7 +150,7 @@ export default function Testimonials() {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
             <MessageSquare className="w-8 h-8 text-primary-600 dark:text-primary-400" />
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+          <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
             What Our Customers Say
           </h2>
           <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
@@ -174,7 +174,7 @@ export default function Testimonials() {
         <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
           <MessageSquare className="w-8 h-8 text-primary-600 dark:text-primary-400" />
         </div>
-        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+        <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
           What Our Customers Say
         </h2>
         <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />

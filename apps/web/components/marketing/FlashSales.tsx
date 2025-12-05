@@ -202,7 +202,7 @@ export default function FlashSales() {
             </motion.div>
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <h2 className="text-4xl sm:text-5xl font-extrabold bg-gradient-to-r from-red-600 via-orange-600 to-yellow-600 bg-clip-text text-transparent">
+                <h2 className="text-3xl sm:text-4xl font-semibold bg-gradient-to-r from-red-600 via-orange-600 to-yellow-600 bg-clip-text text-transparent">
                   Flash Sales
                 </h2>
                 <motion.div
@@ -285,7 +285,7 @@ export default function FlashSales() {
                       {/* Title and Badge */}
                       <div className="flex items-start justify-between mb-4 gap-3">
                         <div className="flex-1">
-                          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2 leading-tight group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+                          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2 leading-tight group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
                             {sale.title}
                           </h3>
                           {sale.description && (

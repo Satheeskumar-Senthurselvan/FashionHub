@@ -1779,6 +1779,19 @@ function ProductForm({ product, categories, onClose, onSuccess }: ProductFormPro
               <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
                 Product Images
               </label>
+              <div className="mb-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <p className="text-sm text-blue-800 dark:text-blue-300">
+                  <span className="font-semibold">Recommended Image Size (Matching Koskii):</span> Upload images with <strong>3:4 aspect ratio</strong> (0.75) matching Koskii's product images. Grid displays at 720px width (720x960px). 
+                  <br /><br />
+                  <strong>Recommended Upload Sizes:</strong>
+                  <br />• <strong>1440x1920px</strong> (optimal quality, 2x grid size)
+                  <br />• <strong>1200x1600px</strong> (high quality)
+                  <br />• <strong>900x1200px</strong> (standard quality)
+                  <br /><br />
+                  <strong>Minimum:</strong> 600x800px | <strong>Maximum file size:</strong> 5MB per image
+                  <br />All sizes must maintain exact 3:4 aspect ratio (width ÷ height = 0.75)
+                </p>
+              </div>
               <div className="border-2 border-gray-200 dark:border-gray-700 rounded-xl p-4">
                 <ImageUpload
                   images={formData.images}

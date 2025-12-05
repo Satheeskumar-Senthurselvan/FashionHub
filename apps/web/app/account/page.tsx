@@ -104,41 +104,31 @@ export default function AccountPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-purple-600 text-white">
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="absolute inset-0">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-primary-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob" />
-          <div className="absolute top-40 right-10 w-72 h-72 bg-purple-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000" />
-        </div>
-        <div className="relative container mx-auto px-4 py-12 md:py-16">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-          >
+      {/* Simple Header with Gradient - Matching Koskii's Clean Style */}
+      <section className="bg-gradient-to-br from-primary-600 via-primary-700 to-purple-600 text-white">
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-3">My Account</h1>
-              <p className="text-lg text-white/90">
+              <h1 className="text-2xl md:text-3xl font-semibold text-white mb-1">
+                My Account
+              </h1>
+              <p className="text-sm text-white/90">
                 Manage your account settings and preferences
               </p>
             </div>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+            <button
               onClick={handleLogout}
-              className="flex items-center gap-2 px-6 py-3 bg-white/20 backdrop-blur-sm text-white rounded-lg hover:bg-white/30 transition-all shadow-lg"
+              className="flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm text-white rounded-lg hover:bg-white/30 transition-all text-sm font-medium"
             >
-              <LogOut size={18} />
+              <LogOut size={16} />
               Logout
-            </motion.button>
-          </motion.div>
+            </button>
+          </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <section className="py-12 bg-gray-50 dark:bg-gray-800 -mt-8">
+      <section className="py-12 bg-gray-50 dark:bg-gray-800">
         <div className="container mx-auto px-4">
           <div className="grid lg:grid-cols-12 gap-6">
             {/* Sidebar */}

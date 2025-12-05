@@ -170,13 +170,13 @@ export default function HeroBanner() {
                 )}
                 
                 {/* Main Title */}
-                <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-4 md:mb-6 leading-tight tracking-tight">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold mb-3 md:mb-4 leading-tight tracking-tight">
                   <span className="block">{currentBanner.title}</span>
                 </h1>
                 
                 {/* Subtitle */}
                 {currentBanner.subtitle && (
-                  <p className="text-base sm:text-lg md:text-xl lg:text-2xl mb-6 md:mb-8 text-white/95 font-light leading-relaxed max-w-xl">
+                  <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-4 md:mb-6 text-white/95 font-normal leading-relaxed max-w-xl">
                     {currentBanner.subtitle}
                   </p>
                 )}

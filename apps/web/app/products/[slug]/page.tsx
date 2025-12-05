@@ -345,13 +345,13 @@ export default function ProductDetailPage() {
         >
           {/* Product Images */}
           <div>
-            <div className="relative h-[500px] md:h-[600px] mb-6 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 group cursor-pointer shadow-lg">
+            <div className="relative aspect-[3/4] w-full mb-6 rounded-2xl overflow-hidden bg-white dark:bg-gray-50 group cursor-pointer shadow-lg flex items-center justify-center">
               <Image
                 src={product.images[selectedImage]?.url || '/placeholder.jpg'}
                 alt={product.name}
                 fill
-                sizes="(max-width: 768px) 100vw, 800px"
-                className="object-cover"
+                sizes="(max-width: 640px) 100vw, (max-width: 768px) 100vw, (max-width: 1024px) 50vw, 800px"
+                className="object-contain p-4 sm:p-6"
                 onClick={() => {
                   setLightboxIndex(selectedImage)
                   setLightboxOpen(true)
@@ -376,7 +376,7 @@ export default function ProductDetailPage() {
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
-                    className={`relative h-24 rounded-xl overflow-hidden border-2 transition-all ${
+                    className={`relative h-24 rounded-xl overflow-hidden border-2 transition-all bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-1 ${
                       selectedImage === index 
                         ? 'border-primary-600 ring-2 ring-primary-200 dark:ring-primary-800' 
                         : 'border-gray-200 dark:border-gray-700 hover:border-primary-400'
@@ -387,7 +387,7 @@ export default function ProductDetailPage() {
                       alt={`${product.name} ${index + 1}`}
                       fill
                       sizes="96px"
-                      className="object-cover"
+                      className="object-contain"
                     />
                   </button>
                 ))}
@@ -405,7 +405,7 @@ export default function ProductDetailPage() {
                 stock={product.stock}
                 productDiscount={product.discount}
               />
-              <h1 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+              <h1 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
                 {product.name}
               </h1>
               {reviews.length > 0 && (

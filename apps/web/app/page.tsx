@@ -40,20 +40,20 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">50K+</div>
-              <div className="text-sm md:text-base text-white/90">Happy Customers</div>
+              <div className="text-2xl md:text-3xl font-semibold mb-1">50K+</div>
+              <div className="text-xs md:text-sm text-white/90">Happy Customers</div>
             </div>
             <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">10K+</div>
-              <div className="text-sm md:text-base text-white/90">Products</div>
+              <div className="text-2xl md:text-3xl font-semibold mb-1">10K+</div>
+              <div className="text-xs md:text-sm text-white/90">Products</div>
             </div>
             <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">4.9/5</div>
-              <div className="text-sm md:text-base text-white/90">Rating</div>
+              <div className="text-2xl md:text-3xl font-semibold mb-1">4.9/5</div>
+              <div className="text-xs md:text-sm text-white/90">Rating</div>
             </div>
             <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">24/7</div>
-              <div className="text-sm md:text-base text-white/90">Support</div>
+              <div className="text-2xl md:text-3xl font-semibold mb-1">24/7</div>
+              <div className="text-xs md:text-sm text-white/90">Support</div>
             </div>
           </div>
         </div>
@@ -73,10 +73,10 @@ export default function Home() {
       <section className="py-20 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+            <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
               Shop by Category
             </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            <p className="text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
               Explore our curated collections designed for every style and occasion
             </p>
           </div>

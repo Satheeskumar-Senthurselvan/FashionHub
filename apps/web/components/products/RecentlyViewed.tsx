@@ -28,7 +28,7 @@ export default function RecentlyViewed() {
     <div className="container mx-auto px-4 py-8">
       <div className="flex items-center gap-2 mb-6">
         <Eye className="text-primary-600" size={24} />
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Recently Viewed</h2>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Recently Viewed</h2>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
         {products.map((product, index) => (
@@ -42,13 +42,13 @@ export default function RecentlyViewed() {
               href={`/products/${product.slug || product._id}`}
               className="block group"
             >
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 mb-2">
+              <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-white dark:bg-gray-50 mb-2 flex items-center justify-center">
                 <Image
                   src={product.images?.[0]?.url || '/placeholder.jpg'}
                   alt={product.name}
                   fill
-                  sizes="(max-width: 768px) 50vw, (max-width: 1024px) 25vw, 12.5vw"
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  sizes="(max-width: 640px) 50vw, (max-width: 768px) 50vw, (max-width: 1024px) 25vw, 12.5vw"
+                  className="object-contain group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
               <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">

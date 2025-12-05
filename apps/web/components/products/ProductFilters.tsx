@@ -104,9 +104,9 @@ export default function ProductFilters({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 space-y-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Filters</h2>
+    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-5">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-base font-medium text-gray-900 dark:text-white">Filters</h2>
         <button
           onClick={() => {
             const resetFilters = {
@@ -124,19 +124,19 @@ export default function ProductFilters({
             setPriceRange([minPrice, maxPrice])
             onFilterChange(resetFilters)
           }}
-          className="text-sm text-primary-600 hover:text-primary-700 font-semibold"
+          className="text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-medium"
         >
-          Clear All
+          Clear
         </button>
       </div>
 
       {/* Category Filter */}
       <div>
-        <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">Category</label>
+        <label className="block text-xs font-medium mb-2 text-gray-700 dark:text-gray-300">Category</label>
         <select
           value={filters.category}
           onChange={(e) => handleChange('category', e.target.value)}
-          className="w-full input"
+          className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-primary-500"
         >
           <option value="">All Categories</option>
           {categories.map((category) => (
@@ -147,51 +147,42 @@ export default function ProductFilters({
         </select>
       </div>
 
-      {/* Price Range */}
+      {/* Price Range - Simplified */}
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <label className="block text-sm font-semibold text-gray-900 dark:text-white">
-            Price Range
-          </label>
-          <div className="text-sm font-bold text-primary-600 dark:text-primary-400">
-            Rs. {priceRange[0].toFixed(0)} - Rs. {priceRange[1].toFixed(0)}
-          </div>
+        <label className="block text-xs font-medium mb-2 text-gray-700 dark:text-gray-300">Price</label>
+        <div className="text-xs text-gray-600 dark:text-gray-400 mb-2">
+          Rs. {priceRange[0].toFixed(0)} - Rs. {priceRange[1].toFixed(0)}
         </div>
-        
-        {/* Quick Price Presets */}
         {minPrice < maxPrice && (
-          <div>
-            <div className="grid grid-cols-2 gap-2">
-              {(() => {
-                const range = maxPrice - minPrice
-                const third = Math.floor(range / 3)
-                const presets = [
-                  { label: `Under Rs. ${Math.floor(minPrice + third)}`, range: [minPrice, Math.floor(minPrice + third)] },
-                  { label: `Rs. ${Math.floor(minPrice + third)} - Rs. ${Math.floor(minPrice + third * 2)}`, range: [Math.floor(minPrice + third), Math.floor(minPrice + third * 2)] },
-                  { label: `Rs. ${Math.floor(minPrice + third * 2)} - Rs. ${maxPrice}`, range: [Math.floor(minPrice + third * 2), maxPrice] },
-                  { label: 'All Prices', range: [minPrice, maxPrice] },
-                ]
-                return presets.filter(preset => preset.range[0] < preset.range[1] && preset.range[0] >= minPrice && preset.range[1] <= maxPrice).map((preset, index) => (
-                  <button
-                    key={index}
-                    onClick={() => {
-                      const newRange: [number, number] = [
-                        Math.max(preset.range[0], minPrice),
-                        Math.min(preset.range[1], maxPrice)
-                      ]
-                      handlePriceRangeChange(newRange)
-                    }}
-                    className={`px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${
-                      priceRange[0] === preset.range[0] && priceRange[1] === preset.range[1]
-                        ? 'bg-primary-600 text-white shadow-md'
-                        : 'bg-gray-100 dark:bg-gray-700 hover:bg-primary-100 dark:hover:bg-primary-900/30 text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))
-              })()}
-            </div>
+          <div className="space-y-2">
+            {(() => {
+              const range = maxPrice - minPrice
+              const third = Math.floor(range / 3)
+              const presets = [
+                { label: `Under Rs. ${Math.floor(minPrice + third)}`, range: [minPrice, Math.floor(minPrice + third)] },
+                { label: `Rs. ${Math.floor(minPrice + third)} - Rs. ${Math.floor(minPrice + third * 2)}`, range: [Math.floor(minPrice + third), Math.floor(minPrice + third * 2)] },
+                { label: `Rs. ${Math.floor(minPrice + third * 2)}+`, range: [Math.floor(minPrice + third * 2), maxPrice] },
+              ]
+              return presets.filter(preset => preset.range[0] < preset.range[1] && preset.range[0] >= minPrice && preset.range[1] <= maxPrice).map((preset, index) => (
+                <button
+                  key={index}
+                  onClick={() => {
+                    const newRange: [number, number] = [
+                      Math.max(preset.range[0], minPrice),
+                      Math.min(preset.range[1], maxPrice)
+                    ]
+                    handlePriceRangeChange(newRange)
+                  }}
+                  className={`w-full px-3 py-2 text-xs font-medium rounded-md transition-all ${
+                    priceRange[0] === preset.range[0] && priceRange[1] === preset.range[1]
+                      ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
+                      : 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))
+            })()}
           </div>
         )}
       </div>
@@ -199,16 +190,16 @@ export default function ProductFilters({
       {/* Size Filter */}
       {availableSizes.length > 0 && (
         <div>
-          <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">Size</label>
-          <div className="flex flex-wrap gap-2">
+          <label className="block text-xs font-medium mb-2 text-gray-700 dark:text-gray-300">Size</label>
+          <div className="flex flex-wrap gap-1.5">
             {availableSizes.map((size) => (
               <button
                 key={size}
                 onClick={() => toggleSize(size)}
-                className={`px-4 py-2 rounded-lg border-2 text-sm font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md border text-xs font-medium transition-all ${
                   selectedSizes.includes(size)
-                    ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-600'
-                    : 'border-gray-300 dark:border-gray-700 hover:border-primary-400'
+                    ? 'border-gray-900 dark:border-gray-100 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
+                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 text-gray-700 dark:text-gray-300'
                 }`}
               >
                 {size}
@@ -218,54 +209,51 @@ export default function ProductFilters({
         </div>
       )}
 
-      {/* Color Filter */}
+      {/* Color Filter - Simple Dropdown */}
       {availableColors.length > 0 && (
         <div>
-          <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">Color</label>
-          <div className="flex flex-wrap gap-2">
+          <label className="block text-xs font-medium mb-2 text-gray-700 dark:text-gray-300">Color</label>
+          <select
+            value={selectedColors.length > 0 ? selectedColors[0] : ''}
+            onChange={(e) => {
+              const color = e.target.value
+              if (color) {
+                setSelectedColors([color])
+                onFilterChange({ ...filters, colors: [color] })
+              } else {
+                setSelectedColors([])
+                onFilterChange({ ...filters, colors: [] })
+              }
+            }}
+            className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-primary-500"
+          >
+            <option value="">All Colors</option>
             {availableColors.map((color) => (
-              <button
-                key={color}
-                onClick={() => toggleColor(color)}
-                className={`px-4 py-2 rounded-lg border-2 text-sm font-semibold transition-all ${
-                  selectedColors.includes(color)
-                    ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/30 text-primary-600'
-                    : 'border-gray-300 dark:border-gray-700 hover:border-primary-400'
-                }`}
-              >
+              <option key={color} value={color}>
                 {color}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
         </div>
       )}
 
-      {/* Sort */}
+      {/* Sort - Simplified like Koskii */}
       <div>
-        <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">Sort By</label>
+        <label className="block text-xs font-medium mb-2 text-gray-700 dark:text-gray-300">Sort by</label>
         <select
-          value={filters.sort}
-          onChange={(e) => handleChange('sort', e.target.value)}
-          className="w-full input"
+          value={`${filters.sort}-${filters.order}`}
+          onChange={(e) => {
+            const [sort, order] = e.target.value.split('-')
+            handleChange('sort', sort)
+            handleChange('order', order)
+          }}
+          className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-primary-500"
         >
-          <option value="createdAt">Newest First</option>
-          <option value="price">Price: Low to High</option>
-          <option value="-price">Price: High to Low</option>
-          <option value="name">Name: A to Z</option>
-          <option value="-name">Name: Z to A</option>
-          <option value="popularity">Most Popular</option>
-        </select>
-      </div>
-
-      <div>
-        <label className="block text-sm font-semibold mb-3 text-gray-900 dark:text-white">Order</label>
-        <select
-          value={filters.order}
-          onChange={(e) => handleChange('order', e.target.value)}
-          className="w-full input"
-        >
-          <option value="desc">Descending</option>
-          <option value="asc">Ascending</option>
+          <option value="createdAt-desc">Newest First</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name-asc">Name: A to Z</option>
+          <option value="name-desc">Name: Z to A</option>
         </select>
       </div>
     </div>
