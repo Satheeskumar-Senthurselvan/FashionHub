@@ -6,9 +6,36 @@ const { body, validationResult } = require('express-validator')
 const { logActivity } = require('../utils/activityLogger')
 const { syncPromotionDiscount, syncAllPromotionDiscounts } = require('../utils/syncPromotionDiscount')
 
+// Helper function to automatically deactivate expired promotions
+async function deactivateExpiredPromotions() {
+  try {
+    const now = new Date()
+    const result = await Promotion.updateMany(
+      {
+        status: 'active',
+        endDate: { $lt: now },
+        isArchived: { $ne: true }
+      },
+      {
+        $set: { status: 'inactive' }
+      }
+    )
+    if (result.modifiedCount > 0) {
+      console.log(`[Promotions] Automatically deactivated ${result.modifiedCount} expired promotions`)
+    }
+    return result
+  } catch (error) {
+    console.error('[Promotions] Error deactivating expired promotions:', error)
+    return null
+  }
+}
+
 // Get all promotions (admin only)
 router.get('/', auth, admin, async (req, res) => {
   try {
+    // Automatically deactivate expired promotions before fetching
+    await deactivateExpiredPromotions()
+    
     const Discount = require('../models/Discount')
     const { includeArchived = 'false' } = req.query
     // If includeArchived is true, show only archived promotions. Otherwise, show only non-archived promotions.
@@ -48,6 +75,9 @@ router.get('/', auth, admin, async (req, res) => {
 // Get active promotions (public)
 router.get('/active', async (req, res) => {
   try {
+    // Automatically deactivate expired promotions before fetching
+    await deactivateExpiredPromotions()
+    
     const now = new Date()
     const { type, displayOn } = req.query
     
@@ -85,10 +115,25 @@ router.get('/active', async (req, res) => {
     // Combine queries
     const finalQuery = displayOn ? { ...query, ...displayOnQuery } : query
     
+    // Debug logging
+    console.log('[Promotions API] Query params:', { type, displayOn, now })
+    console.log('[Promotions API] Final query:', JSON.stringify(finalQuery, null, 2))
+    
     const promotions = await Promotion.find(finalQuery)
       .select('title description type image link discountCode startDate endDate priority displayOn isActive discountType discountValue')
       .sort({ priority: -1, createdAt: -1 })
       .lean()
+    
+    console.log('[Promotions API] Found promotions:', promotions.length)
+    if (promotions.length > 0) {
+      console.log('[Promotions API] Sample promotion:', {
+        title: promotions[0].title,
+        type: promotions[0].type,
+        status: promotions[0].status,
+        endDate: promotions[0].endDate,
+        displayOn: promotions[0].displayOn
+      })
+    }
     
     // For promotions with discountCode, fetch discount details
     const promotionsWithDiscounts = await Promise.all(

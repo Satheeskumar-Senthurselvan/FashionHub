@@ -43,18 +43,12 @@ export default function BestSellers() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.8 }}
-        className="text-center mb-16"
+        className="text-center mb-10"
       >
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-yellow-100 dark:bg-yellow-900/30 rounded-full mb-4">
-          <Award className="w-8 h-8 text-yellow-600 dark:text-yellow-400" />
-        </div>
         <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
           Best Sellers
         </h2>
-        <div className="w-24 h-1 bg-yellow-600 mx-auto mb-4" />
-        <p className="text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          Customer favorites that everyone loves
-        </p>
+        <div className="w-24 h-1 bg-yellow-600 mx-auto mb-10" />
       </motion.div>
 
       {loading ? (

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { api } from '@clothing-shop/utils'
-import { Star, MessageSquare, Quote } from 'lucide-react'
+import { Star, Quote } from 'lucide-react'
 import Image from 'next/image'
 
 export default function Testimonials() {
@@ -146,14 +146,11 @@ export default function Testimonials() {
   if (loading) {
     return (
       <div>
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
-            <MessageSquare className="w-8 h-8 text-primary-600 dark:text-primary-400" />
-          </div>
+        <div className="text-center mb-10">
           <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
             What Our Customers Say
           </h2>
-          <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
+          <div className="w-24 h-1 bg-primary-600 mx-auto mb-10" />
         </div>
         <div className="flex justify-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
@@ -169,18 +166,12 @@ export default function Testimonials() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.8 }}
-        className="text-center mb-16"
+        className="text-center mb-10"
       >
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
-          <MessageSquare className="w-8 h-8 text-primary-600 dark:text-primary-400" />
-        </div>
         <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
           What Our Customers Say
         </h2>
-        <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
-        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          Real feedback from real customers who love our products
-        </p>
+        <div className="w-24 h-1 bg-primary-600 mx-auto mb-10" />
       </motion.div>
 
       {/* Infinite Scrolling Carousel - Right to Left */}

@@ -9,32 +9,33 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "next": "^14.0.4",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "framer-motion": "^10.16.16",
-    "axios": "^1.6.2",
-    "react-hook-form": "^7.49.2",
-    "zustand": "^4.4.7",
-    "react-hot-toast": "^2.4.1",
-    "next-themes": "^0.2.1",
-    "lucide-react": "^0.303.0",
-    "react-icons": "^4.12.0",
-    "swiper": "^11.0.5",
+    "@clothing-shop/types": "*",
     "@clothing-shop/ui": "*",
     "@clothing-shop/utils": "*",
-    "@clothing-shop/types": "*"
+    "axios": "^1.6.2",
+    "dompurify": "^3.3.0",
+    "framer-motion": "^10.16.16",
+    "lucide-react": "^0.303.0",
+    "next": "^14.0.4",
+    "next-themes": "^0.2.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-hook-form": "^7.49.2",
+    "react-hot-toast": "^2.4.1",
+    "react-icons": "^4.12.0",
+    "swiper": "^11.0.5",
+    "zustand": "^4.4.7"
   },
   "devDependencies": {
+    "@types/dompurify": "^3.0.5",
     "@types/node": "^20.10.6",
     "@types/react": "^18.2.46",
     "@types/react-dom": "^18.2.18",
-    "typescript": "^5.3.3",
-    "tailwindcss": "^3.4.0",
-    "postcss": "^8.4.32",
     "autoprefixer": "^10.4.16",
     "eslint": "^8.56.0",
-    "eslint-config-next": "^14.0.4"
+    "eslint-config-next": "^14.0.4",
+    "postcss": "^8.4.32",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.3.3"
   }
 }
-

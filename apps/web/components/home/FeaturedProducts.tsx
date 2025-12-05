@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
 import { api, useCartStore, formatCurrency } from '@clothing-shop/utils'
-import { ShoppingCart, Star, Sparkles } from 'lucide-react'
+import { ShoppingCart, Star } from 'lucide-react'
 import { ProductGridSkeleton } from '@clothing-shop/ui'
 
 export default function FeaturedProducts() {
@@ -43,18 +43,12 @@ export default function FeaturedProducts() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.8 }}
-        className="text-center mb-16"
+        className="text-center mb-10"
       >
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
-          <Sparkles className="w-8 h-8 text-primary-600 dark:text-primary-400" />
-        </div>
         <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
           Featured Products
         </h2>
-        <div className="w-24 h-1 bg-primary-600 mx-auto mb-4" />
-        <p className="text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          Handpicked selections from our collection
-        </p>
+        <div className="w-24 h-1 bg-primary-600 mx-auto mb-10" />
       </motion.div>
 
       {loading ? (

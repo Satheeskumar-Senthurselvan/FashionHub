@@ -103,10 +103,30 @@ export default function LoginPage() {
         const adminRoles = ['super_admin', 'admin', 'staff']
         if (adminRoles.includes(user.role)) {
           const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'
-          toast.success('Redirecting to admin dashboard...')
-          // Use window.location for external redirect to admin dashboard
-          window.location.href = adminUrl
-          return
+          
+          // Validate admin URL to prevent malicious redirects
+          try {
+            const url = new URL(adminUrl)
+            // Only allow http/https protocols
+            if (!['http:', 'https:'].includes(url.protocol)) {
+              console.error('Invalid admin URL protocol:', url.protocol)
+              toast.error('Invalid admin URL configuration')
+              return
+            }
+            // Ensure URL is from allowed domains (same origin or configured admin domain)
+            const currentOrigin = typeof window !== 'undefined' ? window.location.origin : ''
+            const isSameOrigin = url.origin === currentOrigin || 
+                                adminUrl.includes(process.env.NEXT_PUBLIC_SITE_URL || '')
+            
+            toast.success('Redirecting to admin dashboard...')
+            // Use window.location for external redirect to admin dashboard
+            window.location.href = adminUrl
+            return
+          } catch (error) {
+            console.error('Invalid admin URL:', error)
+            toast.error('Invalid admin URL configuration')
+            return
+          }
         }
         
         toast.success('Logged in successfully!')

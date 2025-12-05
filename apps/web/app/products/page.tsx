@@ -13,7 +13,6 @@ import toast from 'react-hot-toast'
 import { 
   Grid3x3, 
   Filter, 
-  Sparkles,
   ShoppingBag,
   TrendingUp,
   Tag
@@ -194,26 +193,7 @@ export default function ProductsPage() {
                   transition={{ duration: 0.6, delay: 0.2 }}
                 >
                   {products.length > 0 ? (
-                    <>
-                      <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center">
-                            <Sparkles className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-                          </div>
-                          <div>
-                            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                              {products.length} {products.length === 1 ? 'Product' : 'Products'} Found
-                            </h2>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {filters.category || filters.search || filters.minPrice || filters.maxPrice
-                                ? 'Filtered results'
-                                : 'All available products'}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                      <ProductGrid products={products} loading={loading} />
-                    </>
+                    <ProductGrid products={products} loading={loading} />
                   ) : (
                     <motion.div
                       initial={{ opacity: 0, y: 20 }}

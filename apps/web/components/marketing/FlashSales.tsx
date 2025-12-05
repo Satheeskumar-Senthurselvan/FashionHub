@@ -141,27 +141,27 @@ export default function FlashSales() {
   // Loading skeleton
   if (loading) {
     return (
-      <section className="py-16 bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 dark:from-red-950/30 dark:via-orange-950/30 dark:to-yellow-950/30 relative overflow-hidden">
+      <section className="h-[70vh] min-h-[600px] md:h-[80vh] lg:h-[85vh] max-h-[1000px] bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 dark:from-red-950/30 dark:via-orange-950/30 dark:to-yellow-950/30 relative overflow-hidden flex flex-col">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,0,0,0.1),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_50%,rgba(255,0,0,0.05),transparent_50%)]" />
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="flex items-center gap-4 mb-12">
-            <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl flex items-center justify-center animate-pulse">
-              <Zap className="w-8 h-8 text-white" />
+        <div className="container mx-auto px-4 relative z-10 flex-1 flex flex-col py-4 md:py-6 justify-center">
+          <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-6 flex-shrink-0">
+            <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl md:rounded-2xl flex items-center justify-center animate-pulse">
+              <Zap className="w-5 h-5 md:w-6 md:h-6 text-white" />
             </div>
             <div>
-              <div className="h-8 w-48 bg-gray-200 dark:bg-gray-700 rounded-lg mb-2 animate-pulse" />
-              <div className="h-4 w-64 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
+              <div className="h-5 md:h-6 w-32 md:w-40 bg-gray-200 dark:bg-gray-700 rounded-lg mb-1 animate-pulse" />
+              <div className="h-3 w-48 md:w-56 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse" />
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6 flex-1 items-start">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 dark:border-gray-700/50 overflow-hidden animate-pulse">
-                <div className="h-56 bg-gray-200 dark:bg-gray-700" />
-                <div className="p-6 space-y-4">
-                  <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded" />
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                  <div className="h-20 bg-gray-200 dark:bg-gray-700 rounded-lg" />
-                  <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+              <div key={i} className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-xl md:rounded-2xl shadow-xl border border-white/20 dark:border-gray-700/50 overflow-hidden animate-pulse h-full flex flex-col">
+                <div className="h-32 md:h-36 lg:h-40 bg-gray-200 dark:bg-gray-700 flex-shrink-0" />
+                <div className="p-3 md:p-4 space-y-2 md:space-y-3 flex-1 flex flex-col">
+                  <div className="h-4 md:h-5 bg-gray-200 dark:bg-gray-700 rounded" />
+                  <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
+                  <div className="h-12 md:h-14 bg-gray-200 dark:bg-gray-700 rounded-lg flex-shrink-0" />
+                  <div className="h-8 md:h-10 bg-gray-200 dark:bg-gray-700 rounded-lg mt-auto" />
                 </div>
               </div>
             ))}
@@ -174,26 +174,26 @@ export default function FlashSales() {
   if (flashSales.length === 0) return null
 
   return (
-    <section className="py-16 bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 dark:from-red-950/30 dark:via-orange-950/30 dark:to-yellow-950/30 relative overflow-hidden">
+    <section className="h-[70vh] min-h-[600px] md:h-[80vh] lg:h-[85vh] max-h-[1000px] bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 dark:from-red-950/30 dark:via-orange-950/30 dark:to-yellow-950/30 relative overflow-hidden flex flex-col">
       {/* Animated background elements */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,0,0,0.15),transparent_50%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(255,0,0,0.08),transparent_50%)]" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,165,0,0.15),transparent_50%)] dark:bg-[radial-gradient(circle_at_70%_80%,rgba(255,165,0,0.08),transparent_50%)]" />
       
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex-1 flex flex-col py-4 md:py-6 justify-center">
         {/* Header Section */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-12 gap-6"
+          className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 md:mb-6 gap-3 md:gap-4 flex-shrink-0"
         >
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-3">
             <motion.div
               whileHover={{ scale: 1.1, rotate: 5 }}
               whileTap={{ scale: 0.95 }}
-              className="relative w-16 h-16 bg-gradient-to-br from-red-500 via-orange-500 to-yellow-500 rounded-2xl flex items-center justify-center shadow-lg shadow-red-500/30"
+              className="relative w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-red-500 via-orange-500 to-yellow-500 rounded-xl md:rounded-2xl flex items-center justify-center shadow-lg shadow-red-500/30"
             >
-              <Zap className="w-8 h-8 text-white" />
+              <Zap className="w-5 h-5 md:w-6 md:h-6 text-white" />
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
@@ -201,18 +201,18 @@ export default function FlashSales() {
               />
             </motion.div>
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <h2 className="text-3xl sm:text-4xl font-semibold bg-gradient-to-r from-red-600 via-orange-600 to-yellow-600 bg-clip-text text-transparent">
+              <div className="flex items-center gap-1.5 md:gap-2 mb-1">
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold bg-gradient-to-r from-red-600 via-orange-600 to-yellow-600 bg-clip-text text-transparent">
                   Flash Sales
                 </h2>
                 <motion.div
                   animate={{ scale: [1, 1.2, 1] }}
                   transition={{ duration: 2, repeat: Infinity }}
                 >
-                  <Sparkles className="w-6 h-6 text-yellow-500" />
+                  <Sparkles className="w-4 h-4 md:w-5 md:h-5 text-yellow-500" />
                 </motion.div>
               </div>
-              <p className="text-gray-600 dark:text-gray-300 text-lg font-medium">
+              <p className="text-gray-600 dark:text-gray-300 text-xs md:text-sm font-medium">
                 Limited time offers - Don&apos;t miss out! ⚡
               </p>
             </div>
@@ -220,7 +220,7 @@ export default function FlashSales() {
         </motion.div>
 
         {/* Flash Sales Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6 flex-1 items-stretch">
           <AnimatePresence mode="popLayout">
             {flashSales.map((sale, index) => {
               const timeRemaining = getTimeRemaining(sale.startDate, sale.endDate)
@@ -243,7 +243,7 @@ export default function FlashSales() {
                   className="group relative"
                 >
                   {/* Card Container */}
-                  <div className="relative h-full bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 dark:border-gray-700/50 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-red-500/20">
+                  <div className="relative h-full bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-xl md:rounded-2xl shadow-xl border border-white/50 dark:border-gray-700/50 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-red-500/20 flex flex-col">
                     {/* Urgent Badge */}
                     {isUrgent && (
                       <motion.div
@@ -258,7 +258,7 @@ export default function FlashSales() {
 
                     {/* Image Section */}
                     {sale.image && (
-                      <div className="relative h-64 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800">
+                      <div className="relative h-32 md:h-36 lg:h-40 flex-shrink-0 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800">
                         <motion.img
                           src={sale.image}
                           alt={sale.title}
@@ -281,15 +281,15 @@ export default function FlashSales() {
                     )}
 
                     {/* Content Section */}
-                    <div className="p-6 lg:p-8">
+                    <div className="p-3 md:p-4 flex-1 flex flex-col">
                       {/* Title and Badge */}
-                      <div className="flex items-start justify-between mb-4 gap-3">
+                      <div className="flex items-start justify-between mb-2 md:mb-3 gap-2">
                         <div className="flex-1">
-                          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2 leading-tight group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white mb-1 leading-tight group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors line-clamp-1">
                             {sale.title}
                           </h3>
                           {sale.description && (
-                            <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+                            <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-1">
                               {sale.description}
                             </p>
                           )}
@@ -297,7 +297,7 @@ export default function FlashSales() {
                         {sale.discountCode && (
                           <motion.div
                             whileHover={{ scale: 1.1, rotate: 5 }}
-                            className="px-3 py-1.5 bg-gradient-to-r from-red-500 to-orange-500 text-white rounded-xl text-xs font-bold shadow-lg flex-shrink-0"
+                            className="px-2 py-1 bg-gradient-to-r from-red-500 to-orange-500 text-white rounded-lg text-xs font-bold shadow-lg flex-shrink-0"
                           >
                             FLASH
                           </motion.div>
@@ -305,9 +305,9 @@ export default function FlashSales() {
                       </div>
 
                       {/* Countdown Timer */}
-                      <div className="mb-6 p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900/50 dark:to-gray-800/50 rounded-2xl border border-gray-200/50 dark:border-gray-700/50">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Clock className={`w-4 h-4 ${isUrgent ? 'text-red-500 animate-pulse' : 'text-gray-500'}`} />
+                      <div className="mb-3 md:mb-4 p-2 md:p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900/50 dark:to-gray-800/50 rounded-lg md:rounded-xl border border-gray-200/50 dark:border-gray-700/50">
+                        <div className="flex items-center gap-1.5 mb-2">
+                          <Clock className={`w-3 h-3 ${isUrgent ? 'text-red-500 animate-pulse' : 'text-gray-500'}`} />
                           <span className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
                             {timeRemaining?.status === 'starting' 
                               ? 'Starts in:' 
@@ -317,7 +317,7 @@ export default function FlashSales() {
                           </span>
                         </div>
                         {timeRemaining ? (
-                          <div className="grid grid-cols-4 gap-2">
+                          <div className="grid grid-cols-4 gap-1">
                             {timeRemaining.days > 0 && (
                               <motion.div
                                 key={`days-${timeRemaining.days}`}
@@ -325,10 +325,10 @@ export default function FlashSales() {
                                 animate={{ scale: 1 }}
                                 className="text-center"
                               >
-                                <div className="text-2xl font-extrabold bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent">
+                                <div className="text-lg md:text-xl font-extrabold bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent">
                                   {String(timeRemaining.days).padStart(2, '0')}
                                 </div>
-                                <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-1">Days</div>
+                                <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Days</div>
                               </motion.div>
                             )}
                             <motion.div
@@ -337,10 +337,10 @@ export default function FlashSales() {
                               animate={{ scale: 1 }}
                               className="text-center"
                             >
-                              <div className="text-2xl font-extrabold bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent">
+                              <div className="text-lg md:text-xl font-extrabold bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent">
                                 {String(timeRemaining.hours).padStart(2, '0')}
                               </div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-1">Hours</div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Hours</div>
                             </motion.div>
                             <motion.div
                               key={`minutes-${timeRemaining.minutes}`}
@@ -348,10 +348,10 @@ export default function FlashSales() {
                               animate={{ scale: 1 }}
                               className="text-center"
                             >
-                              <div className="text-2xl font-extrabold bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent">
+                              <div className="text-lg md:text-xl font-extrabold bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent">
                                 {String(timeRemaining.minutes).padStart(2, '0')}
                               </div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-1">Mins</div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Mins</div>
                             </motion.div>
                             <motion.div
                               key={`seconds-${timeRemaining.seconds}`}
@@ -359,14 +359,14 @@ export default function FlashSales() {
                               animate={{ scale: 1 }}
                               className="text-center"
                             >
-                              <div className={`text-2xl font-extrabold ${isUrgent ? 'text-red-600 dark:text-red-400' : 'bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent'}`}>
+                              <div className={`text-lg md:text-xl font-extrabold ${isUrgent ? 'text-red-600 dark:text-red-400' : 'bg-gradient-to-br from-red-600 to-orange-600 bg-clip-text text-transparent'}`}>
                                 {String(timeRemaining.seconds).padStart(2, '0')}
                               </div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-1">Secs</div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">Secs</div>
                             </motion.div>
                           </div>
                         ) : (
-                          <p className="text-sm text-gray-500 text-center py-2">Sale has ended</p>
+                          <p className="text-xs text-gray-500 text-center py-1">Sale has ended</p>
                         )}
                       </div>
 
@@ -374,13 +374,13 @@ export default function FlashSales() {
                       {sale.discountCode && (
                         <motion.div
                           whileHover={{ scale: 1.02 }}
-                          className="p-4 bg-gradient-to-br from-primary-50 to-primary-100 dark:from-primary-900/30 dark:to-primary-800/30 rounded-2xl border border-primary-200/50 dark:border-primary-700/50 mb-6"
+                          className="p-2 md:p-3 bg-gradient-to-br from-primary-50 to-primary-100 dark:from-primary-900/30 dark:to-primary-800/30 rounded-lg md:rounded-xl border border-primary-200/50 dark:border-primary-700/50 mb-3"
                         >
-                          <div className="text-xs text-gray-600 dark:text-gray-400 mb-2 font-semibold uppercase tracking-wide">
+                          <div className="text-xs text-gray-600 dark:text-gray-400 mb-1 font-semibold uppercase tracking-wide">
                             Use Code:
                           </div>
                           <div className="flex items-center gap-2">
-                            <div className="font-mono font-bold text-primary-700 dark:text-primary-300 text-xl tracking-wider">
+                            <div className="font-mono font-bold text-primary-700 dark:text-primary-300 text-base md:text-lg tracking-wider">
                               {sale.discountCode}
                             </div>
                             <motion.button
@@ -467,7 +467,7 @@ export default function FlashSales() {
                         }}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-                        className="relative w-full px-6 py-4 bg-gradient-to-r from-red-600 via-orange-600 to-yellow-600 text-white rounded-2xl font-bold text-center shadow-lg shadow-red-500/30 overflow-hidden group/button cursor-pointer"
+                        className="relative w-full px-3 md:px-4 py-2 md:py-3 bg-gradient-to-r from-red-600 via-orange-600 to-yellow-600 text-white rounded-lg md:rounded-xl font-bold text-xs md:text-sm text-center shadow-lg shadow-red-500/30 overflow-hidden group/button cursor-pointer mt-auto"
                       >
                         <span className="relative z-10 flex items-center justify-center gap-2">
                           Shop Now

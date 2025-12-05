@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useCartStore } from '@clothing-shop/utils'
 import { useAuthStore } from '@clothing-shop/utils'
-import { ShoppingCart, User, Menu, X, Search, Moon, Sun, LogOut } from 'lucide-react'
+import { ShoppingCart, User, Menu, X, Search, Moon, Sun, LogOut, LogIn } from 'lucide-react'
 import SearchAutocomplete from '@/components/products/SearchAutocomplete'
 import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
@@ -165,9 +165,11 @@ export default function Header() {
             ) : (
               <Link
                 href="/login"
-                className="px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors rounded"
+                title="Login"
+                aria-label="Login"
               >
-                Login
+                <LogIn size={20} className="text-gray-700 dark:text-gray-300" />
               </Link>
             )}
 

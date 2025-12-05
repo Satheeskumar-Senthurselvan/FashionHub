@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -8,6 +8,7 @@ import { motion } from 'framer-motion'
 import { api } from '@clothing-shop/utils'
 import { LoadingSpinner, SkeletonLoader, PageSkeleton } from '@clothing-shop/ui'
 import { ArrowLeft, Calendar, BookOpen, User, Tag } from 'lucide-react'
+import { sanitizeBlogContent } from '@/lib/sanitize'
 
 export default function BlogPostPage() {
   const params = useParams()
@@ -36,6 +37,12 @@ export default function BlogPostPage() {
       setLoading(false)
     }
   }
+
+  // Sanitize content before rendering (defense in depth)
+  const sanitizedContent = useMemo(() => {
+    if (!post?.content) return ''
+    return sanitizeBlogContent(post.content)
+  }, [post?.content])
 
   if (loading) {
     return <PageSkeleton />
@@ -138,7 +145,7 @@ export default function BlogPostPage() {
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 lg:p-8">
               <div
                 className="prose dark:prose-invert max-w-none prose-headings:text-gray-900 dark:prose-headings:text-white prose-p:text-gray-700 dark:prose-p:text-gray-300 prose-a:text-primary-600 dark:prose-a:text-primary-400"
-                dangerouslySetInnerHTML={{ __html: post.content }}
+                dangerouslySetInnerHTML={{ __html: sanitizedContent }}
               />
             </div>
           </motion.article>
