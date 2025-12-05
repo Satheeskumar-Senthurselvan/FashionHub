@@ -223,25 +223,36 @@ export default function PopupPromotion() {
 
     switch (settings.triggerType) {
       case 'immediate':
-        showPopup()
+        // Minimum 5 seconds delay to avoid deceptive immediate popups
+        // This prevents Google from flagging as deceptive content
+        const immediateTimer = setTimeout(showPopup, Math.max(settings.delay || 5000, 5000))
+        triggerHandlersRef.current.push(() => clearTimeout(immediateTimer))
         break
 
       case 'delayed':
-        const delayTimer = setTimeout(showPopup, settings.delay)
+        // Ensure minimum delay of 3 seconds to avoid deceptive behavior
+        const delayTimer = setTimeout(showPopup, Math.max(settings.delay || 3000, 3000))
         triggerHandlersRef.current.push(() => clearTimeout(delayTimer))
         break
 
       case 'exit_intent':
+        // Only trigger exit intent after user has been on page for at least 10 seconds
+        // This prevents deceptive exit-intent popups on quick visits
+        const pageLoadTime = Date.now()
         const handleMouseLeave = (e: MouseEvent) => {
-          if (e.clientY <= 0) {
+          // Require minimum 10 seconds on page before exit intent triggers
+          if (e.clientY <= 0 && Date.now() - pageLoadTime >= 10000) {
             showPopup()
             document.removeEventListener('mouseleave', handleMouseLeave)
           }
         }
-        document.addEventListener('mouseleave', handleMouseLeave)
-        triggerHandlersRef.current.push(() => {
-          document.removeEventListener('mouseleave', handleMouseLeave)
-        })
+        // Only add listener after 10 seconds
+        setTimeout(() => {
+          document.addEventListener('mouseleave', handleMouseLeave)
+          triggerHandlersRef.current.push(() => {
+            document.removeEventListener('mouseleave', handleMouseLeave)
+          })
+        }, 10000)
         break
 
       case 'scroll':
@@ -265,9 +276,11 @@ export default function PopupPromotion() {
         break
 
       case 'first_visit':
+        // Require minimum 5 seconds on page even for first visit
         const lastVisit = localStorage.getItem(LAST_VISIT_KEY)
         if (!lastVisit) {
-          showPopup()
+          const firstVisitTimer = setTimeout(showPopup, Math.max(settings.delay || 5000, 5000))
+          triggerHandlersRef.current.push(() => clearTimeout(firstVisitTimer))
         }
         break
     }
@@ -385,9 +398,11 @@ export default function PopupPromotion() {
                 </div>
                 <div>
                   <h3 id="popup-title" className="text-xl md:text-2xl font-bold">
-                    Wait! Don&apos;t Go Yet!
+                    {promotion.title || 'Special Offer'}
                   </h3>
-                  <p className="text-xs md:text-sm text-white/80">Special offer just for you</p>
+                  <p className="text-xs md:text-sm text-white/80">
+                    {promotion.description || 'Check out our latest promotion'}
+                  </p>
                 </div>
               </div>
               <button
@@ -426,12 +441,14 @@ export default function PopupPromotion() {
             )}
 
             {promotion.image && (
-              <div className="relative w-full h-48 mb-6 rounded-lg overflow-hidden">
+              <div className="relative w-full h-48 mb-6 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
                 <img 
                   src={promotion.image} 
                   alt={promotion.title} 
                   className="w-full h-full object-cover"
                   loading="lazy"
+                  decoding="async"
+                  fetchPriority="low"
                 />
               </div>
             )}
@@ -449,8 +466,9 @@ export default function PopupPromotion() {
               <button
                 onClick={handleClose}
                 className="w-full text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+                aria-label="Close popup and continue browsing"
               >
-                No thanks, I&apos;ll pay full price
+                Continue browsing
               </button>
             </div>
           </div>

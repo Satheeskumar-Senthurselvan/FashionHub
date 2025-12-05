@@ -46,10 +46,10 @@ export default function Error({
                 <AlertCircle className="w-16 h-16" />
               </div>
             </motion.div>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            <h1 className="text-3xl md:text-4xl font-semibold mb-3">
               Something went wrong!
             </h1>
-            <p className="text-xl text-white/90 mb-8">
+            <p className="text-base text-white/90 mb-6">
               {error.message || 'An unexpected error occurred. Please try again.'}
             </p>
           </motion.div>

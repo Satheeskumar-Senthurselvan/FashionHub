@@ -48,7 +48,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                   <ShoppingCart className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold">Shopping Cart</h2>
+                  <h2 className="text-xl font-semibold">Shopping Cart</h2>
                   <p className="text-sm text-white/80">
                     {items.length} {items.length === 1 ? 'item' : 'items'}
                   </p>
@@ -74,7 +74,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                 <div className="w-32 h-32 bg-gradient-to-br from-primary-100 to-purple-100 dark:from-primary-900/30 dark:to-purple-900/30 rounded-full flex items-center justify-center mb-6">
                   <ShoppingBag className="w-16 h-16 text-primary-600 dark:text-primary-400" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
                   Your cart is empty
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-sm">
@@ -137,7 +137,7 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
                         </div>
                         <div className="flex items-center justify-between mt-3">
                           <div>
-                            <p className="text-lg font-bold text-primary-600 dark:text-primary-400">
+                            <p className="text-base font-semibold text-primary-600 dark:text-primary-400">
                               {formatCurrency(item.product.price)}
                             </p>
                             <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -181,8 +181,8 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
           {items.length > 0 && (
             <div className="border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 p-6 space-y-4">
               <div className="flex items-center justify-between p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-                <span className="text-lg font-semibold text-gray-900 dark:text-white">Total:</span>
-                <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
+                <span className="text-base font-semibold text-gray-900 dark:text-white">Total:</span>
+                <span className="text-xl font-semibold text-primary-600 dark:text-primary-400">
                   {formatCurrency(getTotal)}
                 </span>
               </div>

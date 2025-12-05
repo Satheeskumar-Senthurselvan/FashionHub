@@ -36,11 +36,11 @@ export default function NotFound() {
                 <FileQuestion className="w-16 h-16" />
               </div>
             </motion.div>
-            <h1 className="text-8xl md:text-9xl font-bold mb-4">404</h1>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
+            <h1 className="text-6xl md:text-7xl font-semibold mb-3">404</h1>
+            <h2 className="text-2xl md:text-3xl font-semibold mb-3">
               Page Not Found
             </h2>
-            <p className="text-xl text-white/90 mb-8">
+            <p className="text-base text-white/90 mb-6">
               Sorry, we couldn&apos;t find the page you&apos;re looking for. The page might have been moved, deleted, or doesn&apos;t exist.
             </p>
           </motion.div>

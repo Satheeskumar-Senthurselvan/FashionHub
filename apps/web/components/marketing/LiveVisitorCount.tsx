@@ -6,11 +6,22 @@ import { motion } from 'framer-motion'
 
 export default function LiveVisitorCount() {
   const [count, setCount] = useState(0)
+  const [hasRealData, setHasRealData] = useState(false)
 
   useEffect(() => {
-    // Simulate live visitor count (in production, this would come from analytics)
+    // In production, only show if we have real analytics data
+    // In development, simulate for testing
+    if (process.env.NODE_ENV === 'production') {
+      // TODO: Replace with real analytics API call
+      // For now, hide in production to avoid showing fake data
+      setHasRealData(false)
+      return
+    }
+
+    // Development: Simulate live visitor count for testing
     const baseCount = Math.floor(Math.random() * 20) + 15
     setCount(baseCount)
+    setHasRealData(true)
 
     const interval = setInterval(() => {
       setCount((prev) => {
@@ -21,6 +32,11 @@ export default function LiveVisitorCount() {
 
     return () => clearInterval(interval)
   }, [])
+
+  // Hide in production if no real data
+  if (!hasRealData) {
+    return null
+  }
 
   return (
     <motion.div

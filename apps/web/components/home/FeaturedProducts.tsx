@@ -4,18 +4,44 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
-import { api, useCartStore, formatCurrency } from '@clothing-shop/utils'
-import { ShoppingCart, Star, Sparkles } from 'lucide-react'
+import { api, formatCurrency } from '@clothing-shop/utils'
+import { Star } from 'lucide-react'
 import { ProductGridSkeleton } from '@clothing-shop/ui'
+
+// Helper function to check if discount is active
+function isDiscountActive(discount: any): boolean {
+  if (!discount?.isActive || !discount?.percentage || discount.percentage <= 0) {
+    return false
+  }
+  
+  if (typeof window === 'undefined') {
+    return discount.isActive && discount.percentage > 0
+  }
+  
+  const now = new Date()
+  const startDate = discount.startDate ? new Date(discount.startDate) : null
+  const endDate = discount.endDate ? new Date(discount.endDate) : null
+  
+  if (startDate && now < startDate) return false
+  if (endDate && now > endDate) return false
+  
+  return true
+}
 
 export default function FeaturedProducts() {
   const [products, setProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const addItem = useCartStore((state) => state.addItem)
+  const [reviewCounts, setReviewCounts] = useState<Record<string, number>>({})
 
   useEffect(() => {
     fetchProducts()
   }, [])
+
+  useEffect(() => {
+    if (products.length > 0) {
+      fetchReviewCounts()
+    }
+  }, [products])
 
   const fetchProducts = async () => {
     setLoading(true)
@@ -29,11 +55,27 @@ export default function FeaturedProducts() {
     }
   }
 
-  const handleAddToCart = (product: any) => {
-    addItem({
-      product,
-      quantity: 1,
-    })
+  const fetchReviewCounts = async () => {
+    if (products.length === 0) return
+    
+    try {
+      // Use batch endpoint to fetch all review counts in one request
+      const productIds = products.map((p) => p._id)
+      const response = await api.post('/reviews/counts/batch', {
+        productIds,
+      })
+      
+      const counts = response.data?.counts || {}
+      setReviewCounts(counts)
+    } catch (error: any) {
+      console.warn('Failed to fetch batch review counts:', error.message)
+      // Fallback: set all counts to 0
+      const counts: Record<string, number> = {}
+      products.forEach((product) => {
+        counts[product._id] = 0
+      })
+      setReviewCounts(counts)
+    }
   }
 
   return (
@@ -43,18 +85,12 @@ export default function FeaturedProducts() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.8 }}
-        className="text-center mb-16"
+        className="text-center mb-10"
       >
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
-          <Sparkles className="w-8 h-8 text-primary-600 dark:text-primary-400" />
-        </div>
-        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+        <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
           Featured Products
         </h2>
-        <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
-        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          Handpicked selections from our collection
-        </p>
+        <div className="w-24 h-1 bg-primary-600 mx-auto mb-10" />
       </motion.div>
 
       {loading ? (
@@ -67,7 +103,7 @@ export default function FeaturedProducts() {
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6 }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
             >
               {products.map((product, index) => (
                 <motion.div
@@ -77,61 +113,97 @@ export default function FeaturedProducts() {
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.1 }}
                   whileHover={{ y: -5 }}
-                  className="group relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all border border-gray-200 dark:border-gray-700"
+                  className="group relative bg-white dark:bg-gray-800 rounded-lg overflow-hidden hover:shadow-md transition-all"
                 >
                   <Link href={`/products/${product.slug || product._id}`}>
-                    <div className="relative h-64 overflow-hidden bg-gray-100 dark:bg-gray-700">
+                    <div className="relative aspect-[3/4] w-full overflow-hidden bg-white dark:bg-gray-50 flex items-center justify-center">
                       <Image
                         src={product.images?.[0]?.url || '/placeholder.jpg'}
                         alt={product.name}
                         fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        className="object-cover group-hover:scale-110 transition-transform duration-500"
+                        sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
+                        className="object-contain group-hover:scale-105 transition-transform duration-500"
+                        priority={index < 4}
+                        loading={index < 4 ? undefined : 'lazy'}
+                        quality={85}
                       />
-                      <div className="absolute top-4 left-4">
-                        <span className="px-3 py-1 bg-primary-600 text-white text-xs font-semibold rounded-full shadow-lg">
+                      <div className="absolute top-2 left-2">
+                        <span className="px-2 py-1 bg-primary-600 text-white text-xs font-semibold rounded">
                           Featured
                         </span>
                       </div>
                       {product.compareAtPrice && product.compareAtPrice > product.price && (
-                        <div className="absolute top-4 right-4">
-                          <span className="px-3 py-1 bg-red-500 text-white text-xs font-semibold rounded-full shadow-lg">
+                        <div className="absolute top-2 right-2">
+                          <span className="px-2 py-1 bg-red-500 text-white text-xs font-semibold rounded">
                             Sale
                           </span>
                         </div>
                       )}
                     </div>
                   </Link>
-                  <div className="p-5">
+                  <div className="p-3">
+                    {/* Product Name - Centered */}
                     <Link href={`/products/${product.slug || product._id}`}>
-                      <h3 className="font-bold text-lg mb-2 text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors line-clamp-2">
+                      <h3 className="font-medium text-sm mb-2 text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors line-clamp-2 text-center">
                         {product.name}
                       </h3>
                     </Link>
-                    <div className="flex items-center gap-1 mb-3">
+                    
+                    {/* Reviews - Centered */}
+                    <div className="flex items-center justify-center gap-1 mb-2">
                       {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                        <Star key={i} className="w-3 h-3 fill-yellow-400 text-yellow-400" />
                       ))}
+                      <span className="text-xs text-gray-600 dark:text-gray-400 ml-1">
+                        {reviewCounts[product._id] || 0} {reviewCounts[product._id] === 1 ? 'review' : 'reviews'}
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                          {formatCurrency(product.price)}
+                    
+                    {/* Price and Discount - Centered on One Line */}
+                    <div className="flex items-center justify-center gap-2 flex-wrap mb-3">
+                      {(() => {
+                        // Calculate discount
+                        let finalPrice = product.price
+                        let hasActiveDiscount = false
+                        let discountPercentage = 0
+                        
+                        if (product.discount && 
+                            product.discount.percentage && 
+                            product.discount.percentage > 0) {
+                          discountPercentage = product.discount.percentage
+                          if (isDiscountActive(product.discount) || product.discount.percentage > 0) {
+                            hasActiveDiscount = true
+                            finalPrice = (product.price * (100 - product.discount.percentage)) / 100
+                          }
+                        }
+                        
+                        // Fallback to compareAtPrice
+                        const compareAtPriceDiscount = product.compareAtPrice && product.compareAtPrice > product.price
+                          ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
+                          : 0
+                        
+                        return (
+                          <>
+                            {/* Regular Price */}
+                            <span className="text-xs text-gray-500 dark:text-gray-400 line-through">
+                              {formatCurrency(hasActiveDiscount ? product.price : (product.compareAtPrice || product.price))}
+                            </span>
+                            
+                            {/* Sale Price */}
+                        <span className="text-base font-semibold text-primary-600 dark:text-primary-400">
+                              {formatCurrency(finalPrice)}
                         </span>
-                        {product.compareAtPrice && product.compareAtPrice > product.price && (
-                          <span className="ml-2 text-sm text-gray-500 line-through">
-                            {formatCurrency(product.compareAtPrice)}
+                            
+                            {/* Discount Percentage */}
+                            {(hasActiveDiscount || compareAtPriceDiscount > 0) && (
+                              <span className="text-sm font-bold text-red-600 dark:text-red-400">
+                                {hasActiveDiscount ? discountPercentage : compareAtPriceDiscount}% off
                           </span>
                         )}
-                      </div>
+                          </>
+                        )
+                      })()}
                     </div>
-                    <button
-                      onClick={() => handleAddToCart(product)}
-                      className="w-full px-4 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
-                    >
-                      <ShoppingCart className="w-5 h-5" />
-                      Add to Cart
-                    </button>
                   </div>
                 </motion.div>
               ))}

@@ -160,13 +160,13 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
             <div className="grid md:grid-cols-2 gap-8 p-6">
               {/* Images */}
               <div className="space-y-4">
-                <div className="relative aspect-square rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
+                <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-white dark:bg-gray-50 flex items-center justify-center">
                   <Image
                     src={product.images[selectedImage]?.url || '/placeholder.jpg'}
                     alt={product.name}
                     fill
-                    sizes="(max-width: 768px) 100vw, 400px"
-                    className="object-cover"
+                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 90vw, 400px"
+                    className="object-contain"
                   />
                 </div>
                 {product.images && product.images.length > 1 && (
@@ -197,7 +197,7 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
               {/* Product Info */}
               <div className="space-y-4">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+                  <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
                     {product.name}
                   </h2>
                   <div className="flex items-center gap-4 mb-4 flex-wrap">
@@ -205,7 +205,7 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
                       if (!isClient) {
                         // During SSR, just show the price
                         return (
-                          <span className="text-3xl font-bold text-primary-600">
+                          <span className="text-2xl font-semibold text-primary-600">
                             {formatCurrency(product.price)}
                           </span>
                         )
@@ -221,7 +221,7 @@ export default function ProductQuickView({ product, isOpen, onClose }: ProductQu
                       
                       return (
                         <>
-                          <span className="text-3xl font-bold text-primary-600">
+                          <span className="text-2xl font-semibold text-primary-600">
                             {formatCurrency(finalPrice)}
                           </span>
                           {hasActiveDiscount && (

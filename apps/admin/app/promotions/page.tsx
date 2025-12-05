@@ -25,7 +25,11 @@ export default function AdminPromotionsPage() {
       router.push('/login')
       return
     }
-    fetchPromotions()
+    // Only fetch if authenticated and admin
+    if (isAuthenticated() && isAdmin()) {
+      fetchPromotions()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const fetchPromotions = async () => {
@@ -33,9 +37,12 @@ export default function AdminPromotionsPage() {
     try {
       const response = await api.get(`/promotions?includeArchived=${includeArchived}`)
       const promotions = response.data.promotions || []
-      // Ensure dates are properly formatted as Date objects
+      // Ensure dates are properly formatted as Date objects and set defaults for required fields
       setPromotions(promotions.map((p: any) => ({
         ...p,
+        type: p.type || 'promotion', // Ensure type has a default value
+        title: p.title || 'Untitled Promotion', // Ensure title has a default value
+        status: p.status || 'draft', // Ensure status has a default value
         startDate: p.startDate ? new Date(p.startDate) : null,
         endDate: p.endDate ? new Date(p.endDate) : null,
         discountValue: p.discountValue || '',
@@ -166,7 +173,7 @@ export default function AdminPromotionsPage() {
                         ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
                         : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
                     }`}>
-                      {promotion.type.replace('_', ' ').toUpperCase()}
+                      {(promotion.type || 'promotion').replace('_', ' ').toUpperCase()}
                     </span>
                     {promotion.isArchived && (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400">

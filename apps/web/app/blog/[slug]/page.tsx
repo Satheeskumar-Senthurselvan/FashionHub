@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -8,6 +8,7 @@ import { motion } from 'framer-motion'
 import { api } from '@clothing-shop/utils'
 import { LoadingSpinner, SkeletonLoader, PageSkeleton } from '@clothing-shop/ui'
 import { ArrowLeft, Calendar, BookOpen, User, Tag } from 'lucide-react'
+import { sanitizeBlogContent } from '@/lib/sanitize'
 
 export default function BlogPostPage() {
   const params = useParams()
@@ -36,6 +37,12 @@ export default function BlogPostPage() {
       setLoading(false)
     }
   }
+
+  // Sanitize content before rendering (defense in depth)
+  const sanitizedContent = useMemo(() => {
+    if (!post?.content) return ''
+    return sanitizeBlogContent(post.content)
+  }, [post?.content])
 
   if (loading) {
     return <PageSkeleton />
@@ -76,34 +83,19 @@ export default function BlogPostPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-purple-600 text-white">
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="absolute inset-0">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-primary-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob" />
-          <div className="absolute top-40 right-10 w-72 h-72 bg-purple-400 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000" />
-        </div>
-        <div className="relative container mx-auto px-4 py-12 md:py-16">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="max-w-4xl mx-auto"
+      {/* Simple Header with Gradient - Matching Koskii's Clean Style */}
+      <section className="bg-gradient-to-br from-primary-600 via-primary-700 to-purple-600 text-white">
+        <div className="container mx-auto px-4 py-6">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4 transition-colors text-sm"
           >
-            <Link
-              href="/blog"
-              className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-6 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              Back to Blog
-            </Link>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                <BookOpen className="w-6 h-6" />
-              </div>
-              <div>
-                <h1 className="text-4xl md:text-5xl font-bold mb-2">{post.title}</h1>
-                <div className="flex flex-wrap items-center gap-4 text-white/80 text-sm">
+            <ArrowLeft className="w-4 h-4" />
+            Back to Blog
+          </Link>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-semibold text-white mb-3">{post.title}</h1>
+            <div className="flex flex-wrap items-center gap-4 text-white/80 text-sm">
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
                     <span>{new Date(post.publishedAt || post.createdAt).toLocaleDateString('en-US', {
@@ -125,14 +117,12 @@ export default function BlogPostPage() {
                     </div>
                   )}
                 </div>
-              </div>
-            </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Blog Content */}
-      <section className="py-12 bg-gray-50 dark:bg-gray-800 -mt-8">
+      <section className="py-12 bg-gray-50 dark:bg-gray-800">
         <div className="container mx-auto px-4">
           <motion.article
             initial={{ opacity: 0, y: 20 }}
@@ -155,7 +145,7 @@ export default function BlogPostPage() {
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 lg:p-8">
               <div
                 className="prose dark:prose-invert max-w-none prose-headings:text-gray-900 dark:prose-headings:text-white prose-p:text-gray-700 dark:prose-p:text-gray-300 prose-a:text-primary-600 dark:prose-a:text-primary-400"
-                dangerouslySetInnerHTML={{ __html: post.content }}
+                dangerouslySetInnerHTML={{ __html: sanitizedContent }}
               />
             </div>
           </motion.article>

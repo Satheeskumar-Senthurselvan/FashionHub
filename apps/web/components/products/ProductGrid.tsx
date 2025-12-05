@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Grid, List } from 'lucide-react'
 import { ProductGridSkeleton } from '@clothing-shop/ui'
 import ProductCard from './ProductCard'
+import { api } from '@clothing-shop/utils'
 
 interface ProductGridProps {
   products: any[]
@@ -12,6 +13,36 @@ interface ProductGridProps {
 
 export default function ProductGrid({ products, loading }: ProductGridProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [reviewCounts, setReviewCounts] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    if (products.length > 0 && viewMode === 'grid') {
+      fetchReviewCounts()
+    }
+  }, [products, viewMode])
+
+  const fetchReviewCounts = async () => {
+    if (products.length === 0) return
+    
+    try {
+      // Use batch endpoint to fetch all review counts in one request
+      const productIds = products.map((p) => p._id)
+      const response = await api.post('/reviews/counts/batch', {
+        productIds,
+      })
+      
+      const counts = response.data?.counts || {}
+      setReviewCounts(counts)
+    } catch (error: any) {
+      console.warn('Failed to fetch batch review counts:', error.message)
+      // Fallback: set all counts to 0
+      const counts: Record<string, number> = {}
+      products.forEach((product) => {
+        counts[product._id] = 0
+      })
+      setReviewCounts(counts)
+    }
+  }
 
   if (loading) {
     return <ProductGridSkeleton count={6} />
@@ -56,13 +87,14 @@ export default function ProductGrid({ products, loading }: ProductGridProps) {
       </div>
 
       {viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {products.map((product, index) => (
             <ProductCard
               key={product._id}
               product={product}
               index={index}
               variant="grid"
+              reviewCount={reviewCounts[product._id] || 0}
             />
           ))}
         </div>

@@ -77,10 +77,17 @@ export default function ExitIntentPopup() {
 
     console.log('Setting up exit intent listener', { hasShown, popupPromotion: !!popupPromotion })
 
+    // Track page load time to prevent deceptive immediate exit intent popups
+    // Google requires minimum engagement time before exit intent triggers
+    const pageLoadTime = Date.now()
+    const MIN_TIME_ON_PAGE = 10000 // 10 seconds minimum before exit intent can trigger
+
     const handleMouseLeave = (e: MouseEvent) => {
       // Exit intent: mouse leaves the top of the viewport
-      if (e.clientY <= 0 && !hasShown) {
-        console.log('Exit intent detected, showing popup', { popupPromotion, discountInfo })
+      // Only trigger if user has been on page for at least 10 seconds (prevents deceptive behavior)
+      const timeOnPage = Date.now() - pageLoadTime
+      if (e.clientY <= 0 && !hasShown && timeOnPage >= MIN_TIME_ON_PAGE) {
+        console.log('Exit intent detected, showing popup', { popupPromotion, discountInfo, timeOnPage })
         setIsVisible(true)
         setHasShown(true)
         sessionStorage.setItem('exitIntentShown', 'true')
@@ -92,68 +99,27 @@ export default function ExitIntentPopup() {
         if (popupPromotion?._id) {
           api.post(`/promotions/${popupPromotion._id}/view`).catch(() => {})
         }
+        // Remove listener after showing to prevent multiple triggers
+        document.removeEventListener('mouseleave', handleMouseLeave)
       }
     }
 
-    document.addEventListener('mouseleave', handleMouseLeave)
-    return () => document.removeEventListener('mouseleave', handleMouseLeave)
-  }, [hasShown, variant, popupPromotion, discountInfo])
-
-  // Auto-show popup after 2 seconds for testing (remove in production)
-  useEffect(() => {
-    if (!popupPromotion) {
-      console.log('No popup promotion, skipping auto-show')
-      return
-    }
-    
-    // For testing: Clear sessionStorage to allow popup to show again
-    // Remove this in production
-    const testMode = true // Set to false in production
-    if (testMode) {
-      sessionStorage.removeItem('exitIntentShown')
-      console.log('Test mode: Cleared sessionStorage to allow popup to show')
-    }
-    
-    // Check sessionStorage
-    const shown = sessionStorage.getItem('exitIntentShown')
-    if (shown && !testMode) {
-      console.log('Popup shown in this session (sessionStorage), skipping auto-show')
-      setHasShown(true)
-      return
-    }
-    
-    if (hasShown && !testMode) {
-      console.log('Popup already shown (hasShown=true), skipping auto-show')
-      return
-    }
-
-    console.log('Setting up auto-show timer for popup', { 
-      popupPromotion: popupPromotion.title, 
-      hasShown, 
-      isVisible,
-      testMode 
-    })
-    
-    const autoShowTimer = setTimeout(() => {
-      console.log('Auto-showing popup for testing (remove in production)', { 
-        popupPromotion: popupPromotion.title,
-        isVisibleBefore: isVisible 
-      })
-      setIsVisible(true)
-      setHasShown(true)
-      if (!testMode) {
-        sessionStorage.setItem('exitIntentShown', 'true')
-      }
-      if (popupPromotion._id) {
-        api.post(`/promotions/${popupPromotion._id}/view`).catch(() => {})
-      }
-    }, 2000)
+    // Only add exit intent listener after minimum time on page
+    // This prevents Google from flagging as deceptive content
+    const listenerTimer = setTimeout(() => {
+      document.addEventListener('mouseleave', handleMouseLeave)
+    }, MIN_TIME_ON_PAGE)
 
     return () => {
-      console.log('Cleaning up auto-show timer')
-      clearTimeout(autoShowTimer)
+      clearTimeout(listenerTimer)
+      document.removeEventListener('mouseleave', handleMouseLeave)
     }
-  }, [popupPromotion, hasShown])
+  }, [hasShown, variant, popupPromotion, discountInfo])
+
+  // REMOVED: Auto-show popup functionality
+  // This was causing Google to flag the site as deceptive due to immediate popups
+  // Popups should only trigger on actual exit intent (mouse leaving viewport)
+  // For testing, use browser dev tools to clear sessionStorage manually
 
   // Don't render anything if no popup promotion and no fallback discount
   if (!popupPromotion && !discountInfo) {
@@ -161,7 +127,7 @@ export default function ExitIntentPopup() {
     return null
   }
   
-  // Only render the popup UI if isVisible is true (triggered by exit intent or auto-show)
+  // Only render the popup UI if isVisible is true (triggered by exit intent only)
   // Component stays mounted (useEffects still run) but returns null if not visible
   if (!isVisible) {
     console.log('Popup not visible yet', { isVisible, hasShown, popupPromotion: !!popupPromotion })

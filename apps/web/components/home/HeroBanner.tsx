@@ -5,18 +5,20 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
 import { api } from '@clothing-shop/utils'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 export default function HeroBanner() {
   const [banners, setBanners] = useState<any[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [imageErrors, setImageErrors] = useState<Set<number>>(new Set())
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     fetchBanners()
   }, [])
 
   const fetchBanners = async () => {
+    setLoading(true)
     try {
       const response = await api.get('/content/hero-banners')
       if (response.data?.data) {
@@ -31,10 +33,19 @@ export default function HeroBanner() {
         console.error('Error fetching banners:', error)
       }
       setDefaultBanners()
+    } finally {
+      setLoading(false)
     }
   }
   
   const setDefaultBanners = () => {
+    // In production, don't show dummy data - return empty array
+    // Only show defaults in development for testing
+    if (process.env.NODE_ENV === 'production') {
+      setBanners([])
+      return
+    }
+    // Development fallback only
     setBanners([
       {
         title: 'New Collection 2024',
@@ -87,12 +98,35 @@ export default function HeroBanner() {
     }
   }, [currentIndex, banners])
 
+  // Hide section if no banners in production (after loading)
+  if (!loading && banners.length === 0 && process.env.NODE_ENV === 'production') {
+    return null
+  }
+
+  // Loading skeleton
+  if (loading) {
+    return (
+      <div className="relative h-[70vh] md:h-[80vh] lg:h-[85vh] min-h-[600px] max-h-[1000px] overflow-hidden bg-gray-900 animate-pulse">
+        <div className="absolute inset-0 bg-gradient-to-b from-gray-800 via-gray-700 to-gray-900" />
+        <div className="relative z-10 h-full flex items-center">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <div className="max-w-2xl">
+              <div className="h-12 md:h-16 lg:h-20 w-3/4 bg-gray-600/50 rounded-lg mb-4" />
+              <div className="h-6 md:h-8 w-2/3 bg-gray-600/50 rounded-lg mb-6" />
+              <div className="h-12 md:h-14 w-32 bg-gray-600/50 rounded-lg" />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (banners.length === 0) return null
 
   const currentBanner = banners[currentIndex]
 
   return (
-    <div className="relative h-[600px] md:h-[700px] lg:h-[800px] overflow-hidden bg-gray-900">
+    <div className="relative h-[70vh] md:h-[80vh] lg:h-[85vh] min-h-[600px] max-h-[1000px] overflow-hidden bg-gray-900">
       <AnimatePresence mode="wait">
         <motion.div
           key={currentIndex}
@@ -154,29 +188,14 @@ export default function HeroBanner() {
                 transition={{ delay: 0.2, duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
                 className="text-white"
               >
-                {/* Badge/Tag */}
-                {currentBanner.title && (
-                  <motion.div
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: 0.3, type: 'spring', stiffness: 200 }}
-                    className="inline-flex items-center gap-2 mb-4"
-                  >
-                    <span className="px-4 py-1.5 bg-white/10 backdrop-blur-md rounded-full text-xs md:text-sm font-medium text-white border border-white/20">
-                      <Sparkles className="w-3 h-3 md:w-4 md:h-4 inline mr-1.5" />
-                      {currentBanner.title.includes('Collection') ? 'New Collection' : 'Featured'}
-                    </span>
-                  </motion.div>
-                )}
-                
                 {/* Main Title */}
-                <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-4 md:mb-6 leading-tight tracking-tight">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold mb-3 md:mb-4 leading-tight tracking-tight">
                   <span className="block">{currentBanner.title}</span>
                 </h1>
                 
                 {/* Subtitle */}
                 {currentBanner.subtitle && (
-                  <p className="text-base sm:text-lg md:text-xl lg:text-2xl mb-6 md:mb-8 text-white/95 font-light leading-relaxed max-w-xl">
+                  <p className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl mb-4 md:mb-6 text-white/95 font-normal leading-relaxed max-w-xl">
                     {currentBanner.subtitle}
                   </p>
                 )}
@@ -189,7 +208,7 @@ export default function HeroBanner() {
                 >
                   <Link
                     href={currentBanner.link || '/products'}
-                    className="group inline-flex items-center gap-2 bg-white text-gray-900 px-6 md:px-8 py-3 md:py-4 rounded-lg md:rounded-xl font-semibold hover:bg-gray-100 transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:-translate-y-1 hover:scale-105"
+                    className="group inline-flex items-center gap-2 bg-white text-gray-900 px-6 md:px-8 py-3 md:py-4 rounded-lg md:rounded-xl font-semibold hover:bg-gray-100 transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:-translate-y-1"
                   >
                     <span>{currentBanner.buttonText || 'Shop Now'}</span>
                     <ArrowRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-1 transition-transform duration-300" />
@@ -219,29 +238,6 @@ export default function HeroBanner() {
         </div>
       )}
 
-      {/* Modern Navigation Arrows */}
-      {banners.length > 1 && (
-        <>
-          <button
-            onClick={() => setCurrentIndex((prev) => (prev - 1 + banners.length) % banners.length)}
-            className="absolute left-2 md:left-4 top-1/2 transform -translate-y-1/2 z-20 w-10 h-10 md:w-12 md:h-12 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-white hover:bg-white/20 transition-all duration-300 border border-white/20 hover:border-white/40 shadow-lg"
-            aria-label="Previous slide"
-          >
-            <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button
-            onClick={() => setCurrentIndex((prev) => (prev + 1) % banners.length)}
-            className="absolute right-2 md:right-4 top-1/2 transform -translate-y-1/2 z-20 w-10 h-10 md:w-12 md:h-12 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-white hover:bg-white/20 transition-all duration-300 border border-white/20 hover:border-white/40 shadow-lg"
-            aria-label="Next slide"
-          >
-            <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </>
-      )}
     </div>
   )
 }

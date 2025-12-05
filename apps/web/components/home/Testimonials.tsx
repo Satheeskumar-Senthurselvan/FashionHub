@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { api } from '@clothing-shop/utils'
-import { Star, MessageSquare, Quote } from 'lucide-react'
+import { Star, Quote } from 'lucide-react'
 import Image from 'next/image'
 
 export default function Testimonials() {
@@ -48,7 +48,7 @@ export default function Testimonials() {
           .map((review: any) => ({
             id: review._id || review.id,
             name: review.user?.name || review.userName || 'Anonymous',
-            role: review.user?.role === 'customer' ? 'Customer' : (review.user?.role || 'Customer'),
+            role: '', // Remove role display
             comment: review.comment || review.title || review.review || '',
             rating: review.rating || 5,
             image: review.user?.image || review.user?.avatar || review.userImage || null,
@@ -145,18 +145,64 @@ export default function Testimonials() {
 
   if (loading) {
     return (
-      <div>
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
-            <MessageSquare className="w-8 h-8 text-primary-600 dark:text-primary-400" />
-          </div>
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+      <div className="overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8 }}
+          className="text-center mb-10"
+        >
+          <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
             What Our Customers Say
           </h2>
-          <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
+          <div className="w-24 h-1 bg-primary-600 mx-auto mb-10" />
+        </motion.div>
+
+        {/* Testimonials Skeleton */}
+        <div className="relative w-full overflow-hidden">
+          <div className="flex gap-4 animate-pulse">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="flex-shrink-0 w-[300px] md:w-[320px]"
+              >
+                <div className="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 h-full flex flex-col">
+                  {/* Quote Icon Skeleton */}
+                  <div className="mb-3">
+                    <div className="w-6 h-6 bg-gray-200 dark:bg-gray-700 rounded" />
+                  </div>
+
+                  {/* Rating Skeleton */}
+                  <div className="flex items-center gap-1 mb-3">
+                    {[...Array(5)].map((_, j) => (
+                      <div key={j} className="w-4 h-4 bg-gray-200 dark:bg-gray-700 rounded" />
+                    ))}
+                  </div>
+
+                  {/* Comment Skeleton */}
+                  <div className="space-y-2 mb-4 flex-grow">
+                    <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-full" />
+                    <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-5/6" />
+                    <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-4/6" />
+                  </div>
+
+                  {/* Customer Info Skeleton */}
+                  <div className="flex items-center gap-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+                    <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex-shrink-0" />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-24" />
+                      <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded w-16" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
         </div>
-        <div className="flex justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+
+          {/* Gradient overlays for fade effect */}
+          <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-gray-50 dark:from-gray-800 to-transparent pointer-events-none z-10" />
+          <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-gray-50 dark:from-gray-800 to-transparent pointer-events-none z-10" />
         </div>
       </div>
     )
@@ -169,18 +215,12 @@ export default function Testimonials() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.8 }}
-        className="text-center mb-16"
+        className="text-center mb-10"
       >
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/30 rounded-full mb-4">
-          <MessageSquare className="w-8 h-8 text-primary-600 dark:text-primary-400" />
-        </div>
-        <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+        <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
           What Our Customers Say
         </h2>
-        <div className="w-24 h-1 bg-primary-600 mx-auto mb-6" />
-        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          Real feedback from real customers who love our products
-        </p>
+        <div className="w-24 h-1 bg-primary-600 mx-auto mb-10" />
       </motion.div>
 
       {/* Infinite Scrolling Carousel - Right to Left */}
@@ -234,7 +274,6 @@ export default function Testimonials() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-sm text-gray-900 dark:text-white truncate">{testimonial.name}</p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">{testimonial.role}</p>
                       {testimonial.productName && (
                         <p className="text-xs text-primary-600 dark:text-primary-400 mt-0.5 truncate">
                           {testimonial.productName}

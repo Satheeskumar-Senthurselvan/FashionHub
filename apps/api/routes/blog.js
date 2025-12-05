@@ -2,6 +2,7 @@ const express = require('express');
 const Blog = require('../models/Blog');
 const { auth, admin } = require('../middleware/auth');
 const { deleteImage } = require('../utils/cloudinary');
+const { sanitizeBlogContent, sanitizePlainText } = require('../utils/sanitize');
 
 const router = express.Router();
 
@@ -28,8 +29,16 @@ router.get('/', async (req, res) => {
 
     const total = await Blog.countDocuments(query);
 
+    // Sanitize posts before sending (defense in depth)
+    const sanitizedPosts = posts.map(post => ({
+      ...post.toObject(),
+      content: sanitizeBlogContent(post.content),
+      title: sanitizePlainText(post.title),
+      excerpt: post.excerpt ? sanitizePlainText(post.excerpt) : post.excerpt,
+    }));
+
     res.json({
-      posts,
+      posts: sanitizedPosts,
       totalPages: Math.ceil(total / limit),
       currentPage: page,
       total,
@@ -53,7 +62,15 @@ router.get('/:id', async (req, res) => {
     post.views += 1;
     await post.save();
 
-    res.json(post);
+    // Sanitize content before sending to client (defense in depth)
+    const sanitizedPost = {
+      ...post.toObject(),
+      content: sanitizeBlogContent(post.content),
+      title: sanitizePlainText(post.title),
+      excerpt: post.excerpt ? sanitizePlainText(post.excerpt) : post.excerpt,
+    };
+
+    res.json(sanitizedPost);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -72,7 +89,15 @@ router.get('/slug/:slug', async (req, res) => {
     post.views += 1;
     await post.save();
 
-    res.json(post);
+    // Sanitize content before sending to client (defense in depth)
+    const sanitizedPost = {
+      ...post.toObject(),
+      content: sanitizeBlogContent(post.content),
+      title: sanitizePlainText(post.title),
+      excerpt: post.excerpt ? sanitizePlainText(post.excerpt) : post.excerpt,
+    };
+
+    res.json(sanitizedPost);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -81,8 +106,16 @@ router.get('/slug/:slug', async (req, res) => {
 // Create blog post (Admin)
 router.post('/', auth, admin, async (req, res) => {
   try {
-    const post = new Blog({
+    // Sanitize content before saving
+    const sanitizedData = {
       ...req.body,
+      content: sanitizeBlogContent(req.body.content),
+      title: sanitizePlainText(req.body.title),
+      excerpt: req.body.excerpt ? sanitizePlainText(req.body.excerpt) : req.body.excerpt,
+    };
+
+    const post = new Blog({
+      ...sanitizedData,
       author: req.user.id,
     });
     await post.save();
@@ -123,9 +156,25 @@ router.put('/:id', auth, admin, async (req, res) => {
       }
     }
 
+    // Sanitize content before updating
+    const sanitizedData = {
+      ...req.body,
+      content: req.body.content ? sanitizeBlogContent(req.body.content) : undefined,
+      title: req.body.title ? sanitizePlainText(req.body.title) : undefined,
+      excerpt: req.body.excerpt ? sanitizePlainText(req.body.excerpt) : undefined,
+      updatedAt: Date.now(),
+    };
+
+    // Remove undefined values
+    Object.keys(sanitizedData).forEach(key => {
+      if (sanitizedData[key] === undefined) {
+        delete sanitizedData[key];
+      }
+    });
+
     const post = await Blog.findByIdAndUpdate(
       req.params.id,
-      { ...req.body, updatedAt: Date.now() },
+      sanitizedData,
       { new: true, runValidators: true }
     );
     

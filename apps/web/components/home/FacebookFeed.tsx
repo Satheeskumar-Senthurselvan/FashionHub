@@ -62,7 +62,15 @@ export default function FacebookFeed() {
         console.error('Error fetching Facebook feed:', error)
       }
     }
-    // Default feed - will be updated when Facebook URL is fetched
+    
+    // In production, don't show dummy data - return empty array
+    // Only show defaults in development for testing
+    if (process.env.NODE_ENV === 'production') {
+      setFeed([])
+      return
+    }
+    
+    // Development fallback only
     const defaultUrl = facebookUrl || 'https://facebook.com'
     setFeed([
       { image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=300', link: defaultUrl },
@@ -70,6 +78,11 @@ export default function FacebookFeed() {
       { image: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=300', link: defaultUrl },
       { image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=300', link: defaultUrl },
     ])
+  }
+
+  // Hide section if no feed in production
+  if (feed.length === 0 && process.env.NODE_ENV === 'production') {
+    return null
   }
 
   return (

@@ -1,16 +1,34 @@
 import { Metadata } from 'next'
-
-export const dynamic = 'force-dynamic'
+import dynamic from 'next/dynamic'
+import { Suspense } from 'react'
 import HeroBanner from '@/components/home/HeroBanner'
 import FeaturedProducts from '@/components/home/FeaturedProducts'
 import NewArrivals from '@/components/home/NewArrivals'
 import BestSellers from '@/components/home/BestSellers'
-import Testimonials from '@/components/home/Testimonials'
-import Newsletter from '@/components/home/Newsletter'
-import InstagramFeed from '@/components/home/InstagramFeed'
-import FacebookFeed from '@/components/home/FacebookFeed'
 import FlashSales from '@/components/marketing/FlashSales'
+import CategoriesShowcase from '@/components/home/CategoriesShowcase'
 import { generateTitle, generateDescription, generateCanonical } from '@/lib/seo'
+
+// Lazy load heavy components below the fold
+const Testimonials = dynamic(() => import('@/components/home/Testimonials'), {
+  loading: () => <div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: true,
+})
+
+const Newsletter = dynamic(() => import('@/components/home/Newsletter'), {
+  loading: () => <div className="h-32 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: true,
+})
+
+const InstagramFeed = dynamic(() => import('@/components/home/InstagramFeed'), {
+  loading: () => <div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: false, // Social feeds can be client-only
+})
+
+const FacebookFeed = dynamic(() => import('@/components/home/FacebookFeed'), {
+  loading: () => <div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />,
+  ssr: false, // Social feeds can be client-only
+})
 
 export const metadata: Metadata = {
   title: generateTitle(),
@@ -35,91 +53,74 @@ export default function Home() {
         <HeroBanner />
       </section>
 
-      {/* Quick Stats Bar */}
-      <section className="py-8 bg-gradient-to-r from-primary-600 to-purple-600 text-white">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">50K+</div>
-              <div className="text-sm md:text-base text-white/90">Happy Customers</div>
-            </div>
-            <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">10K+</div>
-              <div className="text-sm md:text-base text-white/90">Products</div>
-            </div>
-            <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">4.9/5</div>
-              <div className="text-sm md:text-base text-white/90">Rating</div>
-            </div>
-            <div>
-              <div className="text-3xl md:text-4xl font-bold mb-1">24/7</div>
-              <div className="text-sm md:text-base text-white/90">Support</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Flash Sales Section */}
-      <FlashSales />
+      <div className="pt-8">
+        <FlashSales />
+      </div>
 
       {/* Featured Products Section */}
-      <section className="py-20 bg-white dark:bg-gray-900">
+      <section className="py-12 bg-white dark:bg-gray-900">
         <div className="container mx-auto px-4">
           <FeaturedProducts />
         </div>
       </section>
 
       {/* Categories Showcase Section */}
-      <section className="py-20 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
+      <section className="py-12 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl md:text-4xl font-semibold mb-3 text-gray-900 dark:text-white">
               Shop by Category
             </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Explore our curated collections designed for every style and occasion
-            </p>
+            <div className="w-24 h-1 bg-primary-600 mx-auto mb-10" />
           </div>
-          {/* Categories will be dynamically loaded */}
+          <CategoriesShowcase />
         </div>
       </section>
 
       {/* New Arrivals Section */}
-      <section className="py-20 bg-white dark:bg-gray-900">
+      <section className="py-12 bg-white dark:bg-gray-900">
         <div className="container mx-auto px-4">
           <NewArrivals />
         </div>
       </section>
 
-
       {/* Best Sellers Section */}
-      <section className="py-20 bg-white dark:bg-gray-900">
+      <section className="py-12 bg-white dark:bg-gray-900">
         <div className="container mx-auto px-4">
           <BestSellers />
         </div>
       </section>
 
-      {/* Testimonials Section */}
-      <section className="py-20 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
+      {/* Testimonials Section - Lazy Loaded */}
+      <section className="py-12 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
         <div className="container mx-auto px-4">
-          <Testimonials />
+          <Suspense fallback={<div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />}>
+            <Testimonials />
+          </Suspense>
         </div>
       </section>
 
-      {/* Social Media Section - Instagram & Facebook */}
-      <section className="py-20 bg-white dark:bg-gray-900">
+      {/* Social Media Section - Instagram & Facebook - Lazy Loaded */}
+      <section className="py-12 bg-white dark:bg-gray-900">
         <div className="container mx-auto px-4">
           <div className="grid md:grid-cols-2 gap-8">
-            <InstagramFeed />
-            <FacebookFeed />
+            <Suspense fallback={<div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />}>
+              <InstagramFeed />
+            </Suspense>
+            <Suspense fallback={<div className="h-64 animate-pulse bg-gray-200 dark:bg-gray-800 rounded-lg" />}>
+              <FacebookFeed />
+            </Suspense>
           </div>
         </div>
       </section>
 
-      {/* Newsletter Section */}
-      <section className="py-20 bg-gradient-to-r from-primary-600 via-primary-700 to-purple-600 text-white">
+      {/* Newsletter Section - Lazy Loaded */}
+      <section className="py-12 bg-gradient-to-r from-primary-600 via-primary-700 to-purple-600 text-white">
         <div className="container mx-auto px-4">
-          <Newsletter />
+          <Suspense fallback={<div className="h-32 animate-pulse bg-white/20 rounded-lg" />}>
+            <Newsletter />
+          </Suspense>
         </div>
       </section>
     </div>

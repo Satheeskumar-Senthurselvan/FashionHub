@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, memo } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -37,15 +37,17 @@ interface ProductCardProps {
   showQuickView?: boolean
   showWishlist?: boolean
   className?: string
+  reviewCount?: number
 }
 
-export default function ProductCard({
+function ProductCard({
   product,
   index = 0,
   variant = 'grid',
   showQuickView = true,
   showWishlist = true,
-  className = ''
+  className = '',
+  reviewCount = 0
 }: ProductCardProps) {
   const [isClient, setIsClient] = useState(false)
   const [quickViewProduct, setQuickViewProduct] = useState<any>(null)
@@ -152,13 +154,13 @@ export default function ProductCard({
           className={`flex gap-4 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 hover:shadow-xl transition-all border border-gray-200 dark:border-gray-700 ${className}`}
         >
           <Link href={`/products/${product.slug || product._id}`} className="relative">
-            <div className="relative w-32 h-32 flex-shrink-0">
+            <div className="relative w-32 aspect-[3/4] flex-shrink-0 bg-white dark:bg-gray-50 rounded flex items-center justify-center">
               <Image
                 src={product.images[0]?.url || '/placeholder.jpg'}
                 alt={product.name}
                 fill
                 sizes="128px"
-                className="object-cover rounded"
+                className="object-contain rounded p-1"
               />
               {/* Discount Badge */}
               {(hasActiveDiscount || compareAtPriceDiscount > 0) && (
@@ -172,7 +174,7 @@ export default function ProductCard({
           </Link>
           <div className="flex-1">
             <Link href={`/products/${product.slug || product._id}`}>
-              <h3 className="text-xl font-semibold mb-2 hover:text-primary-600 transition-colors">
+              <h3 className="text-base font-medium mb-2 hover:text-primary-600 transition-colors">
                 {product.name}
               </h3>
             </Link>
@@ -181,7 +183,7 @@ export default function ProductCard({
             </p>
             <div className="flex items-center justify-between">
               <div className="flex items-baseline gap-2">
-                <span className="text-primary-600 font-bold text-xl">
+                <span className="text-primary-600 font-semibold text-lg">
                   {formatCurrency(finalPrice)}
                 </span>
                 {hasActiveDiscount && (
@@ -223,25 +225,25 @@ export default function ProductCard({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.05 }}
         whileHover={variant === 'compact' ? { y: -5 } : undefined}
-        className={`group relative bg-white dark:bg-gray-800 ${variant === 'compact' ? 'rounded-2xl' : 'rounded-xl'} shadow-lg overflow-hidden hover:shadow-xl transition-all border border-gray-200 dark:border-gray-700 ${className}`}
+        className={`group relative bg-white dark:bg-gray-800 ${variant === 'compact' ? 'rounded-lg' : 'rounded-lg'} overflow-hidden hover:shadow-lg transition-all ${className}`}
       >
         <Link href={`/products/${product.slug || product._id}`}>
-          <div className={`relative ${variant === 'compact' ? 'h-48' : 'h-64'} overflow-hidden`}>
+          <div className={`relative ${variant === 'compact' ? 'aspect-[3/4]' : 'aspect-[3/4]'} w-full overflow-hidden bg-white dark:bg-gray-50 flex items-center justify-center`}>
             <Image
               src={product.images[0]?.url || '/placeholder.jpg'}
               alt={product.name}
               fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover group-hover:scale-110 transition-transform duration-300"
+              sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-contain group-hover:scale-105 transition-transform duration-300"
             />
             {/* Top Left: Discount Badge or Stock Indicator */}
-            <div className="absolute top-2 left-2 z-10 flex flex-col gap-2">
+            <div className="absolute top-2 left-2 z-10 flex flex-col gap-1.5">
               {hasActiveDiscount ? (
-                <div className="px-3 py-1.5 bg-red-500 text-white rounded-lg text-sm font-bold shadow-lg z-20">
+                <div className="px-2 py-1 bg-red-500 text-white rounded text-xs font-semibold z-20">
                   {discountPercentage}% OFF
                 </div>
               ) : compareAtPriceDiscount > 0 ? (
-                <div className="px-3 py-1.5 bg-red-500 text-white rounded-lg text-sm font-bold shadow-lg z-20">
+                <div className="px-2 py-1 bg-red-500 text-white rounded text-xs font-semibold z-20">
                   {compareAtPriceDiscount}% OFF
                 </div>
               ) : product.stock !== undefined && product.stock < 10 && product.stock > 0 ? (
@@ -283,9 +285,45 @@ export default function ProductCard({
             )}
           </div>
         </Link>
-        <div className={variant === 'compact' ? 'p-5' : 'p-4'}>
+        <div className={variant === 'compact' ? 'p-4' : 'p-3'}>
+          {variant === 'grid' ? (
+            <>
+              {/* Product Name - Centered */}
+              <Link href={`/products/${product.slug || product._id}`}>
+                <h3 className="font-medium text-sm mb-2 text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors line-clamp-2 text-center">
+                  {product.name}
+                </h3>
+              </Link>
+              
+              {/* Price - Centered on One Line (No discount % on product page) */}
+              <div className="flex items-center justify-center gap-2 flex-wrap mb-2">
+                <>
+                  {/* Regular Price */}
+                  <span className="text-xs text-gray-500 dark:text-gray-400 line-through">
+                    {formatCurrency(hasActiveDiscount ? product.price : (product.compareAtPrice || product.price))}
+                  </span>
+                  
+                  {/* Sale Price */}
+                  <span className="text-base font-semibold text-primary-600 dark:text-primary-400">
+                    {formatCurrency(finalPrice)}
+                  </span>
+                </>
+              </div>
+              
+              {/* Reviews - Centered */}
+              <div className="flex items-center justify-center gap-1 mb-3">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                ))}
+                <span className="text-xs text-gray-600 dark:text-gray-400 ml-1">
+                  {reviewCount || 0} {reviewCount === 1 ? 'review' : 'reviews'}
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
           <Link href={`/products/${product.slug || product._id}`}>
-            <h3 className={`${variant === 'compact' ? 'font-bold text-lg' : 'font-semibold'} mb-2 hover:text-primary-600 transition-colors ${variant === 'compact' ? 'line-clamp-2' : ''}`}>
+            <h3 className={`${variant === 'compact' ? 'font-semibold text-base' : 'font-medium text-sm'} mb-1.5 hover:text-primary-600 transition-colors ${variant === 'compact' ? 'line-clamp-2' : 'line-clamp-2'}`}>
               {product.name}
             </h3>
           </Link>
@@ -299,7 +337,7 @@ export default function ProductCard({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-baseline gap-2">
-                <span className={`text-primary-600 font-bold ${variant === 'compact' ? 'text-xl' : 'text-lg'}`}>
+                <span className={`text-primary-600 font-semibold ${variant === 'compact' ? 'text-lg' : 'text-base'}`}>
                   {formatCurrency(finalPrice)}
                 </span>
                 {/* Only show discount details for compact variant, not for grid variant */}
@@ -319,24 +357,18 @@ export default function ProductCard({
                   </span>
                 )}
               </div>
-              {variant !== 'compact' && (
-                <button
-                  onClick={handleAddToCart}
-                  className="p-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                >
-                  <ShoppingCart size={20} />
-                </button>
-              )}
             </div>
           </div>
           {variant === 'compact' && (
             <button
               onClick={handleAddToCart}
-              className="w-full mt-4 px-4 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
+              className="w-full mt-4 px-4 py-2.5 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
             >
               <ShoppingCart className="w-5 h-5" />
               Add to Cart
             </button>
+              )}
+            </>
           )}
         </div>
       </motion.div>
@@ -350,4 +382,16 @@ export default function ProductCard({
     </>
   )
 }
+
+// Memoize component to prevent unnecessary re-renders
+export default memo(ProductCard, (prevProps, nextProps) => {
+  // Only re-render if these props change
+  return (
+    prevProps.product._id === nextProps.product._id &&
+    prevProps.product.price === nextProps.product.price &&
+    prevProps.product.discount === nextProps.product.discount &&
+    prevProps.reviewCount === nextProps.reviewCount &&
+    prevProps.variant === nextProps.variant
+  )
+})
 
