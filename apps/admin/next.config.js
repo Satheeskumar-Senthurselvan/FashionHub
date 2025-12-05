@@ -25,7 +25,7 @@ const nextConfig = {
               "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: https: http://res.cloudinary.com",
+              "img-src 'self' data: https: https://res.cloudinary.com",
               `connect-src 'self' ${(() => {
                 try {
                   return process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : 'https://api.yourdomain.com';

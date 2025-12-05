@@ -72,7 +72,7 @@ const helmetConfig = helmet({
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https:", "http://res.cloudinary.com"],
+      imgSrc: ["'self'", "data:", "https:", "https://res.cloudinary.com"],
       scriptSrc: ["'self'"],
       connectSrc: ["'self'", "https://accounts.google.com"],
       frameSrc: ["'self'", "https://accounts.google.com"], // Allow Google OAuth iframes
